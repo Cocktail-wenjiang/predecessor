@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="VcsDirectoryMappings">
+    <mapping directory="$PROJECT_DIR$/references/github/OpenLoaf" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/references/github/agent-chat-ui" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/references/github/ex-skill" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/references/github/obot" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/references/github/open-multi-agent-canvas" vcs="Git" />
+  </component>
+</project>

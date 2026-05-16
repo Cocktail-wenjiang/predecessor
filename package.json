@@ -1,0 +1,40 @@
+{
+  "name": "predecessor",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Predecessor - a CC Switch powered Claude Code style web workspace and ex-persona AI chat app",
+  "workspaces": [
+    "bridge",
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "install:all": "npm install --workspaces",
+    "dev": "concurrently \"npm run dev --workspace bridge\" \"npm run dev --workspace backend\" \"npm run dev --workspace frontend\"",
+    "dev:frontend": "npm run dev --workspace frontend",
+    "dev:backend": "npm run dev --workspace backend",
+    "dev:bridge": "npm run dev --workspace bridge",
+    "safe-api:auto": "python scripts/safe_api_request.py",
+    "claude-guard:start": "python scripts/claude_code_guard_proxy.py",
+    "claude-guard:selftest": "python scripts/claude_code_guard_proxy.py --self-test",
+    "idea:dev": "powershell -ExecutionPolicy Bypass -File .\\start-predecessor.ps1",
+    "idea:quick": "powershell -ExecutionPolicy Bypass -File .\\start-predecessor.ps1 -SkipInstall -SkipDocker -SkipDb -SkipSeed",
+    "idea:check": "powershell -ExecutionPolicy Bypass -Command \"Write-Host 'Checking npm...'; npm -v; Write-Host 'Checking node...'; node -v; Write-Host 'Checking root package...'; Get-Content .\\package.json | Out-Null; Write-Host 'OK'\"",
+    "idea:docker": "docker compose up -d mysql redis",
+    "idea:db:init": "npm run db:generate && npm run db:push && npm run db:seed",
+    "idea:db:update": "npm run db:generate && npm run db:push",
+    "build": "npm run build --workspace bridge && npm run build --workspace backend && npm run build --workspace frontend",
+    "lint": "npm run lint --workspace frontend",
+    "db:generate": "npm run db:generate --workspace backend",
+    "db:push": "npm run db:push --workspace backend",
+    "db:migrate": "npm run db:migrate --workspace backend",
+    "db:seed": "npm run db:seed --workspace backend",
+    "docker:up": "docker compose up -d --build",
+    "docker:down": "docker compose down",
+    "bootstrap": "npm run install:all && npm run db:generate && npm run db:push && npm run db:seed"
+  },
+  "devDependencies": {
+    "@types/iconv-lite": "^0.0.1",
+    "concurrently": "^9.2.0"
+  }
+}

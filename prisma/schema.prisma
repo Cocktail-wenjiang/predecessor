@@ -1,0 +1,247 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String            @id @default(cuid())
+  email        String            @unique
+  username     String            @unique
+  avatar       String?
+  locale       String            @default("zh-CN")
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  personas     Persona[]
+  chats        Chat[]
+  memories     Memory[]
+  workspaces   Workspace[]
+  preferences  UserPreference?
+  skillInstalls SkillInstall[]
+  wechatConnection WechatConnection?
+
+  @@map("user")
+}
+
+model UserPreference {
+  id                   String   @id @default(cuid())
+  userId               String   @unique
+  theme                String   @default("rose")
+  emotionalUiEnabled   Boolean  @default(true)
+  autoMemoryEnabled    Boolean  @default(true)
+  streamTransport      String   @default("socket")
+  settings             Json?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("userpreference")
+}
+
+model Persona {
+  id               String         @id @default(cuid())
+  userId           String
+  name             String
+  avatar           String?
+  description      String?        @db.Text
+  corePrompt       String?        @db.Text
+  moodBaseline     String         @default("nostalgic")
+  traits           Json?
+  emotionalModel   Json?
+  commonWords      Json?
+  speechHabits     Json?
+  loveStyle        Json?
+  frequencyWords   Json?
+  summary          String?        @db.Text
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chats            Chat[]
+  imports          WechatImport[]
+
+  @@unique([userId, name])
+  @@map("persona")
+}
+
+model WechatImport {
+  id               String    @id @default(cuid())
+  personaId        String
+  wechatConnectionId String?
+  fileName         String
+  fileType         String
+  importMode       String    @default("upload")
+  sourceHash       String?   @unique
+  messageCount     Int       @default(0)
+  importedAt       DateTime  @default(now())
+  participants     Json?
+  parsedMessages   Json?
+  emotionStats     Json?
+  rhythmStats      Json?
+  keywordStats     Json?
+  personaSnapshot  Json?
+  persona          Persona   @relation(fields: [personaId], references: [id], onDelete: Cascade)
+  wechatConnection WechatConnection? @relation(fields: [wechatConnectionId], references: [id], onDelete: SetNull)
+
+  @@map("wechatimport")
+}
+
+model WechatConnection {
+  id           String         @id @default(cuid())
+  userId        String         @unique
+  openId        String         @unique
+  unionId       String?
+  nickname      String?
+  avatarUrl     String?
+  sourceAppId   String
+  rawProfile    Json?
+  connectedAt   DateTime       @default(now())
+  lastLoginAt   DateTime       @default(now())
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  imports       WechatImport[]
+
+  @@index([unionId])
+  @@map("wechatconnection")
+}
+
+model Chat {
+  id                String          @id @default(cuid())
+  userId            String
+  personaId         String?
+  title             String
+  summary           String?         @db.Text
+  draft             String?         @db.Text
+  lastMessagePreview String?        @db.Text
+  lastMessageAt     DateTime?
+  unreadCount       Int             @default(0)
+  isPinned          Boolean         @default(false)
+  isMuted           Boolean         @default(false)
+  typingStatus      Json?
+  contextCache      Json?
+  tokenInput        Int             @default(0)
+  tokenOutput       Int             @default(0)
+  moodLabel         String?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  user              User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  persona           Persona?        @relation(fields: [personaId], references: [id], onDelete: SetNull)
+  messages          ChatMessage[]
+  toolExecutions    ToolExecution[]
+
+  @@index([userId, updatedAt])
+  @@index([personaId])
+  @@map("chat")
+}
+
+model ChatMessage {
+  id             String    @id @default(cuid())
+  chatId         String
+  role           String
+  clientId       String?   @unique
+  messageType    String    @default("text")
+  status         String    @default("sent")
+  content        String    @db.LongText
+  toolPayload    Json?
+  emotionLabel   String?
+  createdAt      DateTime  @default(now())
+  chat           Chat      @relation(fields: [chatId], references: [id], onDelete: Cascade)
+
+  @@index([chatId, createdAt])
+  @@map("chatmessage")
+}
+
+model Memory {
+  id             String    @id @default(cuid())
+  userId         String
+  chatId         String?
+  type           String    @default("long_term")
+  content        String    @db.LongText
+  summary        String?   @db.Text
+  embedding      Json?
+  metadata       Json?
+  emotionalTag   String?
+  importance     Int       @default(1)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type, importance])
+  @@map("memory")
+}
+
+model ToolExecution {
+  id              String    @id @default(cuid())
+  chatId          String?
+  workspaceId     String?
+  toolName        String
+  toolInput       Json?
+  toolOutput      Json?
+  status          String    @default("completed")
+  durationMs      Int?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  chat            Chat?     @relation(fields: [chatId], references: [id], onDelete: SetNull)
+  workspace       Workspace? @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
+
+  @@index([chatId, createdAt])
+  @@index([workspaceId, createdAt])
+  @@map("toolexecution")
+}
+
+model Workspace {
+  id               String          @id @default(cuid())
+  userId           String
+  name             String
+  rootPath         String
+  shell            String?
+  gitBranch        String?
+  favoritePaths    Json?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  user             User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  toolExecutions   ToolExecution[]
+
+  @@unique([userId, name])
+  @@map("workspace")
+}
+
+model ProviderSnapshot {
+  id                String    @id @default(cuid())
+  providerName      String
+  providerId        String?
+  model             String?
+  endpoint          String?
+  proxyBaseUrl      String?
+  proxyPort         Int?
+  websocketPort     Int?
+  mcpPort           Int?
+  connected         Boolean   @default(false)
+  redactedApiKey    String?
+  runtimeConfig     Json?
+  tokenUsage        Json?
+  detectedAt        DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([detectedAt])
+  @@map("providersnapshot")
+}
+
+model SkillInstall {
+  id               String   @id @default(cuid())
+  userId           String
+  source           String
+  repo             String
+  repoUrl          String
+  matchedKeyword   String?
+  installPath      String
+  status           String   @default("installed")
+  metadata         Json?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("skillinstall")
+}

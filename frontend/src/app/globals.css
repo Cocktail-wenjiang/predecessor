@@ -1,0 +1,138 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-1: #fff7fb;
+  --bg-2: #ffe3ef;
+  --bg-3: #ffd1e4;
+  --card: rgba(255, 255, 255, 0.68);
+  --card-strong: rgba(255, 255, 255, 0.82);
+  --line: rgba(255, 136, 178, 0.18);
+  --text: #5c3146;
+  --text-soft: #8a5870;
+  --text-faint: #b5889d;
+  --accent: #ff8fb1;
+  --accent-strong: #ff5f96;
+  --accent-pale: #fff0f5;
+  --mint: #8dcfb4;
+  --shadow: 0 20px 60px rgba(230, 125, 165, 0.16);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background:
+    radial-gradient(circle at top left, rgba(255, 210, 228, 0.9), transparent 28%),
+    radial-gradient(circle at top right, rgba(255, 241, 246, 0.95), transparent 32%),
+    linear-gradient(135deg, var(--bg-1), var(--bg-2) 56%, var(--bg-3));
+  color: var(--text);
+  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+body {
+  overflow: hidden;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 143, 177, 0.35);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.glass-panel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+
+.glass-strong {
+  background: var(--card-strong);
+  border: 1px solid rgba(255, 143, 177, 0.25);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(22px) saturate(150%);
+}
+
+.soft-chip {
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(255, 143, 177, 0.18);
+}
+
+.markdown-body {
+  line-height: 1.75;
+  font-size: 14px;
+}
+
+.markdown-body p,
+.markdown-body ul,
+.markdown-body ol,
+.markdown-body pre,
+.markdown-body blockquote {
+  margin: 0.65rem 0;
+}
+
+.markdown-body code {
+  background: rgba(255, 143, 177, 0.12);
+  color: var(--accent-strong);
+  border-radius: 8px;
+  padding: 0.15rem 0.4rem;
+}
+
+.markdown-body pre {
+  overflow: auto;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 143, 177, 0.18);
+  background: rgba(117, 50, 77, 0.92);
+  color: #fff8fb;
+  padding: 1rem;
+}
+
+.markdown-body pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+}
+
+.pulse-dot {
+  animation: pulseDot 1.2s infinite ease-in-out;
+}
+
+.pulse-dot:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.pulse-dot:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes pulseDot {
+  0%, 80%, 100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
