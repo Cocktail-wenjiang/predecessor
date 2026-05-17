@@ -1,22 +1,24 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
-
 ## Project Overview
 
 Predecessor is a full-stack application that creates AI personas from imported chat histories (WeChat/iMessage/SMS). It uses a Claude-compatible upstream API (via CC Switch bridge) to power character-consistent conversations. The UI follows a DeepSeek-inspired pink glassmorphism style.
 
 ## Architecture
 
-Three services + two infrastructure containers:
+Four services running locally (dev mode) or via Docker Compose:
 
 ```
-Frontend (Next.js :1314) → Backend (Express :3001) → Bridge (Express :1314/1315) → Claude-compatible upstream
-                                ↕ MySQL :3307, Redis :6381
+Frontend (:1314) → Backend (:3001) → Bridge (:1315) → Claude-compatible upstream
+                               ↕ MySQL (:3307), Redis (:6381)
 ```
 
-- **Bridge** (`bridge/`): Scans CC Switch config directories (sqlite/JSON files), detects local running Claude-compatible ports, and proxies `/api/models`, `/api/chat`, `/api/stream` to the upstream. Also emits bridge state changes via WebSocket. API keys are redacted before leaving the bridge.
-- **Backend** (`backend/`): REST API + Socket.IO server. Manages personas, chat sessions, memories, workspaces, WeChat import/analysis, ex-skill generation, WeFlow integration. Uses Prisma ORM with MySQL and Redis for caching.
+**Important — port conventions:**
+- In `docker-compose.yml`, the bridge listens on 1315 internally but is published as 1314, and the frontend is published as 3000. When running locally with `npm run dev`, use the port each service's own `package.json` specifies (frontend 1314, bridge 1315, backend 3001).
+- Code references `BRIDGE_URL` (default `http://127.0.0.1:1315`). The frontend does **not** connect to the bridge directly — it goes through the backend.
+
+- **Bridge** (`bridge/`): Scans CC Switch config directories (sqlite/JSON files at paths in `CC_SWITCH_PATHS`), detects locally running Claude-compatible ports (`CC_SWITCH_SCAN_PORTS`), and proxies `/api/models`, `/api/chat`, `/api/stream` to the upstream. Emits bridge state changes via Socket.IO. API keys are redacted before leaving the bridge.
+- **Backend** (`backend/`): Express + Socket.IO REST API. Manages personas, chat sessions, memories, workspaces, WeChat import/analysis, ex-skill generation, WeFlow integration, and emotion/relationship detection. Uses Prisma ORM with MySQL and Redis for caching.
 - **Frontend** (`frontend/`): Next.js 15 App Router, React 19, Tailwind CSS, Zustand store, Radix UI components. Three-panel layout: left sidebar (memories), center (chat), right panel (emotion status / workspace files / editor / terminal / tool history). Connects to backend via Socket.IO for streaming chat, emotion detection, and bridge state.
 
 ## Development Commands
@@ -30,20 +32,29 @@ docker compose up -d mysql redis    # Start MySQL (:3307) and Redis (:6381)
 ```bash
 cd backend
 npm run dev                          # tsx watch src/index.ts (:3001)
+npm run build                        # tsc -p tsconfig.json
+npm start                            # node dist/index.js
+npm run db:generate                  # prisma generate --schema ../prisma/schema.prisma
 npm run db:push                      # Push Prisma schema to MySQL
+npm run db:migrate                   # Run a Prisma migration
 npm run db:seed                      # Seed default user/workspace
+npm run lint                         # ESLint (via next lint config)
 ```
 
 ### Bridge
 ```bash
 cd bridge
-npm run dev                          # tsx watch src/index.ts (:1314 or BRIDGE_PORT)
+npm run dev                          # tsx watch src/index.ts (:1315)
+npm run build                        # tsc -p tsconfig.json
+npm start                            # node dist/index.js
 ```
 
 ### Frontend
 ```bash
 cd frontend
 npm run dev                          # next dev -p 1314
+npm run build                        # next build
+npm start                            # next start -p 1314
 npm run lint                         # ESLint
 ```
 
@@ -51,16 +62,17 @@ npm run lint                         # ESLint
 ```bash
 docker compose up -d                 # Start all services
 ```
+Note: Docker publishes bridge on 1314 and frontend on 3000. In local dev mode, bridge is 1315 and frontend is 1314.
 
 ### One-shot commands
 ```bash
-# Run a single Prisma migration
-cd backend && npx prisma migrate dev --schema ../prisma/schema.prisma --name "description"
-
 # TypeScript type-check (no emit)
 cd backend && npx tsc --noEmit -p tsconfig.json
 cd bridge && npx tsc --noEmit -p tsconfig.json
 cd frontend && npx tsc --noEmit
+
+# MySQL shell (direct access)
+docker exec -it predecessor-mysql mysql -uroot -p123456 predecessor
 ```
 
 ## Key Architecture Patterns
@@ -76,7 +88,7 @@ Frontend sends `chat:stream` via Socket.IO → backend builds system prompt (fro
 5. The snapshot's `skillMarkdown` becomes the persona's `corePrompt`, injected into the system prompt for all chats with that persona
 
 ### System prompt construction (`backend/src/lib/system-prompt.ts`)
-Built from identity rules, persona data (traits, common words, speech habits, love style), current emotion detection, relationship state, relevant memory recall, and workspace context. Capped at 12,000 characters.
+Built from identity rules, persona data (traits, common words, speech habits, love style), current emotion detection, relationship state, relevant memory recall, and workspace context.
 
 ### Emotion & relationship detection
 `backend/src/services/websocket.ts` → `detectEmotion()` scans the last 12 messages for sentiment patterns (happy/sad/angry/fear/disgust/surprise/loving) using lexicon-based matching. `deriveRelationshipState()` in `backend/src/lib/relationship-state.ts` computes stage/closeness/tension from message history.

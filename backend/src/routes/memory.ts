@@ -4,10 +4,13 @@ import { createMemory, listMemories, summarizeMemories, clearAllMemories, delete
 
 export const memoryRouter = Router();
 
-memoryRouter.get("/", async (_req, res) => {
+memoryRouter.get("/", async (req, res) => {
   const user = await ensureDefaultUser();
-  const memories = listMemories(user.id);
-  res.json({ memories });
+  const limit = Math.min(Math.max(Number(req.query.limit) || 200, 1), 500);
+  const offset = Math.max(Number(req.query.offset) || 0, 0);
+  const all = listMemories(user.id);
+  const page = all.slice(offset, offset + limit);
+  res.json({ memories: page, total: all.length, limit, offset });
 });
 
 memoryRouter.delete("/", async (req, res) => {

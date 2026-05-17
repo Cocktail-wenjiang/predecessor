@@ -60,7 +60,6 @@ export async function runToolLoop(
         buildSystemPrompt({
           userId,
           personaId: personaId || undefined,
-          workspaceContext: { workspaceId }
         });
 
       // 构建 payload

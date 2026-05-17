@@ -1,4 +1,4 @@
-import { redis } from "./redis";
+import { redisGet, redisSetEx } from "./redis";
 import { listMemories, type StoredMemory } from "./memory-store";
 
 const RECALL_REDIS_TTL = 120; // 2 min cache
@@ -73,7 +73,7 @@ export async function recallMemories(args: {
   // Try cache
   const cacheKey = getRedisKey(userId, query);
   try {
-    const cached = await redis.get(cacheKey);
+    const cached = await redisGet(cacheKey);
     if (cached) return JSON.parse(cached);
   } catch { /* ignore */ }
 
@@ -109,7 +109,7 @@ export async function recallMemories(args: {
   };
 
   try {
-    await redis.setEx(cacheKey, RECALL_REDIS_TTL, JSON.stringify(result));
+    await redisSetEx(cacheKey, RECALL_REDIS_TTL, JSON.stringify(result));
   } catch { /* ignore */ }
 
   return result;

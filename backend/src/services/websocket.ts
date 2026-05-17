@@ -90,7 +90,11 @@ export function setupWebSocket(io: SocketIOServer, bridgeClient: BridgeClient) {
         socket.emit("chat:relationship", pipelineResult.relationshipState);
         socket.emit("chat:dynamic_emotion", pipelineResult.dynamicEmotion);
         socket.emit("chat:ai_emotion", pipelineResult.aiEmotion);
-        socket.emit("chat:presence", pipelineResult.presence);
+
+        // Presence: independent of reply pipeline
+        const { getPresenceState } = await import("../lib/presence-state");
+        const presence = await getPresenceState();
+        socket.emit("chat:presence", presence);
 
         const systemPrompt = pipelineResult.systemPrompt;
 
@@ -101,6 +105,10 @@ export function setupWebSocket(io: SocketIOServer, bridgeClient: BridgeClient) {
         let fullResponse = "";
         const seenDeltas = new Set<string>();
 
+        console.log("[WS] chat:stream start, model=", model, "msgs=", messages.length, "chatId=", chatId);
+        console.log("[WS] systemPrompt length:", systemPrompt.length);
+        console.log("[WS] calling bridgeClient.stream...");
+        const streamStart = Date.now();
         await bridgeClient.stream(
           {
             model,
@@ -112,20 +120,40 @@ export function setupWebSocket(io: SocketIOServer, bridgeClient: BridgeClient) {
           {
             onChunk: (event) => {
               if (abortController.signal.aborted) return;
+              console.log("[WS] onChunk:", JSON.stringify(event).substring(0, 200));
+
+              // Forward content block events so the frontend can render tool calls, thinking, etc.
+              const eventType = (event as Record<string, unknown>).type as string | undefined;
+              if (eventType === "content_block_start") {
+                socket.emit("chat:content_block_start", event as Record<string, unknown>);
+              } else if (eventType === "content_block_delta") {
+                socket.emit("chat:content_block_delta", event as Record<string, unknown>);
+              } else if (eventType === "content_block_stop") {
+                socket.emit("chat:content_block_stop", event as Record<string, unknown>);
+              }
+
+              // Text / thinking delta → also feed into streamingText for the typing indicator
               const delta = (event as Record<string, unknown>).delta as Record<string, unknown> | undefined;
-              if (typeof delta?.text !== "string" || !delta.text) return;
-
-              const key = `${event.type || ""}:${event.index ?? ""}:${delta.text}`;
-              if (seenDeltas.has(key)) return;
-              seenDeltas.add(key);
-
-              fullResponse += delta.text;
-              socket.emit("chat:token", { text: delta.text });
+              const chunkText = typeof delta?.text === "string" && delta.text
+                ? delta.text
+                : typeof delta?.thinking === "string" && delta.thinking
+                  ? delta.thinking
+                  : "";
+              if (chunkText) {
+                const key = `${event.type || ""}:${event.index ?? ""}:${chunkText}`;
+                if (!seenDeltas.has(key)) {
+                  seenDeltas.add(key);
+                  fullResponse += chunkText;
+                  socket.emit("chat:token", { text: chunkText });
+                }
+              }
             },
             onError: (error) => {
+              console.log("[WS] onError:", error.message);
               socket.emit("chat:error", { error: error.message });
             },
             onDone: () => {
+              console.log("[WS] onDone, elapsed=", Date.now() - streamStart, "ms, fullResponse length:", fullResponse.length);
               if (!chatId) return;
               try {
                 const lastUserMessage = [...messages].reverse().find((message) => message.role === "user");

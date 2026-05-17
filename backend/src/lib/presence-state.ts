@@ -1,4 +1,4 @@
-import { redis } from "./redis";
+import { redisGet, redisSetEx } from "./redis";
 
 export type PresenceState =
   | "online"
@@ -79,7 +79,7 @@ function decideState(
 
 async function loadState(): Promise<PresenceInfo> {
   try {
-    const raw = await redis.get(PRESENCE_REDIS_KEY);
+    const raw = await redisGet(PRESENCE_REDIS_KEY);
     if (raw) {
       return JSON.parse(raw);
     }
@@ -93,7 +93,7 @@ async function loadState(): Promise<PresenceInfo> {
 
 async function saveState(info: PresenceInfo): Promise<void> {
   try {
-    await redis.setEx(PRESENCE_REDIS_KEY, PRESENCE_TTL, JSON.stringify(info));
+    await redisSetEx(PRESENCE_REDIS_KEY, PRESENCE_TTL, JSON.stringify(info));
   } catch { /* ignore */ }
 }
 

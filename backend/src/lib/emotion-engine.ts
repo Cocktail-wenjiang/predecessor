@@ -1,4 +1,4 @@
-import { redis } from "./redis";
+import { redisGet, redisSetEx } from "./redis";
 
 export interface DynamicMoodState {
   primary: string;
@@ -100,7 +100,7 @@ function getRedisKey(personaId?: string | null): string {
 
 async function loadState(personaId?: string | null): Promise<DynamicMoodState> {
   try {
-    const raw = await redis.get(getRedisKey(personaId));
+    const raw = await redisGet(getRedisKey(personaId));
     if (raw) {
       const parsed = JSON.parse(raw) as DynamicMoodState;
       return parsed;
@@ -111,7 +111,7 @@ async function loadState(personaId?: string | null): Promise<DynamicMoodState> {
 
 async function saveState(state: DynamicMoodState, personaId?: string | null): Promise<void> {
   try {
-    await redis.setEx(getRedisKey(personaId), MOOD_TTL_SECONDS, JSON.stringify(state));
+    await redisSetEx(getRedisKey(personaId), MOOD_TTL_SECONDS, JSON.stringify(state));
   } catch { /* ignore */ }
 }
 

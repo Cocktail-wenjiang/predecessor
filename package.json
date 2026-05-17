@@ -2,6 +2,7 @@
   "name": "predecessor",
   "version": "1.0.0",
   "private": true,
+  "engines": { "node": ">=20" },
   "description": "Predecessor - a CC Switch powered Claude Code style web workspace and ex-persona AI chat app",
   "workspaces": [
     "bridge",
