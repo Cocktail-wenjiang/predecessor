@@ -9,11 +9,20 @@ import {
   HeartPulse,
   Meh,
   Sparkles,
-  Brain,
   Activity,
   TrendingUp,
   TrendingDown,
   Radio,
+  User,
+  Bot,
+  Brain,
+  Wifi,
+  WifiOff,
+  Moon,
+  Coffee,
+  Zap,
+  Cloud,
+  CloudRain,
 } from "lucide-react";
 import { useAppStore, type ChatMessage, type EmotionSignal } from "@/store";
 
@@ -57,7 +66,13 @@ const EMOTION_KEYWORDS: Record<string, string[]> = {
 };
 
 function createBaseScores(): Record<string, number> {
-  return Object.fromEntries(EMOTIONS.map((emotion) => [emotion.key, 8]));
+  const count = EMOTIONS.length;
+  const even = 100 / count;
+  const result: Record<string, number> = {};
+  EMOTIONS.forEach((e, i) => {
+    result[e.key] = i === 0 ? Math.round((100 - even * (count - 1)) * 100) / 100 : Math.round(even * 100) / 100;
+  });
+  return result;
 }
 
 function countHits(text: string, keywords: string[]): number {
@@ -65,28 +80,34 @@ function countHits(text: string, keywords: string[]): number {
 }
 
 function normalizeScores(scores: Record<string, number>): Record<string, number> {
-  const entries = EMOTIONS.map((emotion) => ({
-    key: emotion.key,
-    value: Math.max(0.01, scores[emotion.key] || 0.01),
+  const entries = EMOTIONS.map((e) => ({
+    key: e.key,
+    value: Math.max(0, scores[e.key] || 0),
   }));
-
   const total = entries.reduce((sum, item) => sum + item.value, 0) || 1;
-  const normalized: Record<string, number> = {};
 
+  let allocated = 0;
+  const rounded: { key: string; value: number }[] = [];
   for (const item of entries) {
-    normalized[item.key] = Math.round((item.value / total) * 100);
+    const v = Math.round((item.value / total) * 10000) / 100;
+    rounded.push({ key: item.key, value: v });
+    allocated += v;
+  }
+  const drift = Math.round((100 - allocated) * 100) / 100;
+  if (drift !== 0) {
+    const largest = rounded.reduce((a, b) => (b.value > a.value ? b : a));
+    largest.value = Math.round((largest.value + drift) * 100) / 100;
   }
 
-  const currentTotal = Object.values(normalized).reduce((sum, value) => sum + value, 0);
-  if (currentTotal !== 100) {
-    normalized[entries[0].key] += 100 - currentTotal;
+  const normalized: Record<string, number> = {};
+  for (const item of rounded) {
+    normalized[item.key] = item.value;
   }
-
   return normalized;
 }
 
 function analyzeLocalEmotion(messages: ChatMessage[]): EmotionAnalysis {
-  const recentMessages = messages.filter((message) => message.content.trim()).slice(-18);
+  const recentMessages = messages.filter((message) => message.content.trim()).slice(-12);
   const rolling = createBaseScores();
   let previousScores = normalizeScores(rolling);
 
@@ -114,7 +135,7 @@ function analyzeLocalEmotion(messages: ChatMessage[]): EmotionAnalysis {
     const messageWeight = recencyWeight * roleWeight * punctuationBoost;
 
     for (const emotion of EMOTIONS) {
-      rolling[emotion.key] *= 0.92;
+      rolling[emotion.key] *= 0.95;
       rolling[emotion.key] += countHits(text, EMOTION_KEYWORDS[emotion.key] || []) * 1.35 * messageWeight;
     }
   });
@@ -141,7 +162,7 @@ function analyzeLocalEmotion(messages: ChatMessage[]): EmotionAnalysis {
 }
 
 function analyzeBackendEmotion(signal: EmotionSignal): EmotionAnalysis {
-  const scores = normalizeScores(signal.scores || createBaseScores());
+  const scores = ensureAllKeys(signal.scores || {}, 0);
   const dominant = signal.primary || Object.entries(scores).sort((a, b) => b[1] - a[1])[0]?.[0] || "happy";
   const shiftDelta = signal.trend === "rising" ? 8 : signal.trend === "falling" ? -8 : 0;
 
@@ -157,13 +178,156 @@ function analyzeBackendEmotion(signal: EmotionSignal): EmotionAnalysis {
   };
 }
 
+function ensureAllKeys(scores: Record<string, number>, fallback: number): Record<string, number> {
+  const result: Record<string, number> = {};
+  for (const e of EMOTIONS) {
+    result[e.key] = scores[e.key] ?? fallback;
+  }
+  return result;
+}
+
+function EmotionCard({
+  analysis,
+  icon: Icon,
+  title,
+  label,
+}: {
+  analysis: EmotionAnalysis;
+  icon: typeof User | typeof Bot;
+  title: string;
+  label: string;
+}) {
+  const dominantEmotion = EMOTIONS.find((emotion) => emotion.key === analysis.dominant) || EMOTIONS[0];
+  const shiftEmotion = EMOTIONS.find((emotion) => emotion.key === analysis.shiftKey) || dominantEmotion;
+  const ShiftIcon = analysis.shiftDelta >= 0 ? TrendingUp : TrendingDown;
+
+  return (
+    <div className="rounded-2xl bg-white/80 p-4">
+      <div className="mb-3 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Icon className="h-4 w-4" style={{ color: dominantEmotion.color }} />
+          <span className="text-xs font-medium text-[var(--text-faint)]">{label}</span>
+        </div>
+        <div className={`flex h-10 w-10 items-center justify-center rounded-full ${dominantEmotion.bgColor}`}>
+          <dominantEmotion.icon className="h-5 w-5" style={{ color: dominantEmotion.color }} />
+        </div>
+      </div>
+
+      <div className="mb-2 text-base font-semibold text-[var(--text)]">{dominantEmotion.label}</div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <div className="rounded-xl bg-rose-50 px-2.5 py-1.5">
+          <div className="flex items-center gap-1.5 text-[10px] text-rose-500">
+            <Activity className="h-3 w-3" />
+            强度
+          </div>
+          <div className="text-base font-semibold text-[var(--text)]">{analysis.intensity}</div>
+        </div>
+
+        <div className="rounded-xl bg-sky-50 px-2.5 py-1.5">
+          <div className="flex items-center gap-1.5 text-[10px] text-sky-500">
+            <ShiftIcon className="h-3 w-3" />
+            趋势
+          </div>
+          <div className="text-sm font-semibold text-[var(--text)]">
+            {shiftEmotion.label} {analysis.shiftDelta >= 0 ? "+" : ""}{analysis.shiftDelta}%
+          </div>
+        </div>
+      </div>
+
+      {/* 微分布条 */}
+      <div className="mt-3 space-y-1.5">
+        {EMOTIONS.map((emotion) => {
+          const percent = analysis.scores[emotion.key] || 0;
+          return (
+            <div key={emotion.key} className="space-y-0.5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1">
+                  <emotion.icon className="h-3 w-3" style={{ color: emotion.color }} />
+                  <span className="text-[10px] font-medium text-[var(--text)]">{emotion.label}</span>
+                </div>
+                <span className="text-[10px] font-mono text-[var(--text-faint)]">{percent.toFixed(1)}%</span>
+              </div>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-gray-100">
+                <motion.div
+                  className="h-full rounded-full"
+                  style={{ backgroundColor: emotion.color }}
+                  initial={{ width: 0 }}
+                  animate={{ width: `${percent}%` }}
+                  transition={{ duration: 0.45, ease: "easeOut" }}
+                />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {analysis.guidance ? (
+        <div className="mt-2 rounded-xl bg-amber-50 px-2.5 py-1.5">
+          <div className="text-[10px] leading-relaxed text-amber-700">{analysis.guidance}</div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+const PRESENCE_ICONS: Record<string, { icon: typeof Wifi; color: string; bgColor: string }> = {
+  online:    { icon: Wifi,     color: "#10b981", bgColor: "bg-emerald-50" },
+  busy:      { icon: Zap,      color: "#f59e0b", bgColor: "bg-amber-50" },
+  sleeping:  { icon: Moon,     color: "#6366f1", bgColor: "bg-indigo-50" },
+  low_mood:  { icon: CloudRain,color: "#64748b", bgColor: "bg-slate-100" },
+  away:      { icon: Cloud,    color: "#94a3b8", bgColor: "bg-gray-100" },
+  offline:   { icon: WifiOff,  color: "#9ca3af", bgColor: "bg-gray-100" },
+};
+
 export function EmotionPanel() {
   const messages = useAppStore((state) => state.messages);
   const isStreaming = useAppStore((state) => state.isStreaming);
   const streamingText = useAppStore((state) => state.streamingText);
   const liveEmotion = useAppStore((state) => state.liveEmotion);
+  const aiEmotion = useAppStore((state) => state.aiEmotion);
+  const aiDynamicMood = useAppStore((state) => state.aiDynamicMood);
+  const aiPresence = useAppStore((state) => state.aiPresence);
 
-  const analysis = useMemo(() => {
+  function PresenceCard() {
+    const presence = aiPresence;
+    if (!presence) {
+      return (
+        <div className="rounded-2xl bg-white/40 p-4 text-center">
+          <Wifi className="mx-auto mb-1 h-5 w-5 text-[var(--text-faint)]" />
+          <div className="text-xs text-[var(--text-faint)]">状态待定</div>
+        </div>
+      );
+    }
+
+    const info = PRESENCE_ICONS[presence.state] || PRESENCE_ICONS.offline;
+    const Icon = info.icon;
+
+    return (
+      <div className="rounded-2xl bg-white/80 p-4">
+        <div className="mb-2 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Icon className="h-4 w-4" style={{ color: info.color }} />
+            <span className="text-xs font-medium text-[var(--text-faint)]">当前状态</span>
+          </div>
+          <div className={`flex h-8 w-8 items-center justify-center rounded-full ${info.bgColor}`}>
+            <Icon className="h-4 w-4" style={{ color: info.color }} />
+          </div>
+        </div>
+        <div className="text-base font-semibold text-[var(--text)]">{presence.label}</div>
+        <div className="text-xs text-[var(--text-faint)]">{presence.description}</div>
+      </div>
+    );
+  }
+
+  const dynamicMoodAnalysis = useMemo(() => {
+    if (aiDynamicMood) {
+      return analyzeBackendEmotion(aiDynamicMood);
+    }
+    return null;
+  }, [aiDynamicMood]);
+
+  const userAnalysis = useMemo(() => {
     const virtualMessages = [...messages];
     if (isStreaming && streamingText.trim()) {
       virtualMessages.push({
@@ -175,103 +339,74 @@ export function EmotionPanel() {
     }
 
     const localAnalysis = analyzeLocalEmotion(virtualMessages);
-    const backendFresh = liveEmotion && Date.now() - liveEmotion.updatedAt < 5 * 60 * 1000;
+    const backendFresh = !!liveEmotion;
     return backendFresh ? analyzeBackendEmotion(liveEmotion) : localAnalysis;
   }, [isStreaming, liveEmotion, messages, streamingText]);
 
-  const dominantEmotion = EMOTIONS.find((emotion) => emotion.key === analysis.dominant) || EMOTIONS[0];
-  const shiftEmotion = EMOTIONS.find((emotion) => emotion.key === analysis.shiftKey) || dominantEmotion;
-  const ShiftIcon = analysis.shiftDelta >= 0 ? TrendingUp : TrendingDown;
+  const aiAnalysis = useMemo(() => {
+    if (aiEmotion) {
+      return analyzeBackendEmotion(aiEmotion);
+    }
+    return null;
+  }, [aiEmotion]);
 
   return (
     <div className="glass-panel relative z-10 flex w-[360px] shrink-0 flex-col overflow-hidden rounded-[30px]">
       <div className="p-4 pb-2">
-        <div className="mb-2 text-[11px] uppercase tracking-[0.3em] text-[var(--text-faint)]">Emotion Analysis</div>
-        <div className="flex items-center gap-2">
-          <Brain className="h-5 w-5 text-[var(--accent)]" />
+        <div className="mb-2 text-[11px] uppercase tracking-[0.3em] text-[var(--text-faint)]">
+          <Brain className="mr-1 inline-block h-4 w-4" />
+          Emotion Analysis
+        </div>
+        <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold text-[var(--text)]">情绪联动</h2>
-          <div className="ml-auto flex items-center gap-1 text-[10px] text-[var(--text-faint)]">
+          <div className="flex items-center gap-1 text-[10px] text-[var(--text-faint)]">
             <Radio className="h-3 w-3" />
-            {analysis.source === "backend" ? "后端实时" : "本地估算"}
+            {userAnalysis.source === "backend" ? "实时" : "本地估算"}
           </div>
         </div>
       </div>
 
-      <div className="flex-1 space-y-4 overflow-auto px-4 pb-4">
-        <div className="rounded-2xl bg-white/80 p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <div>
-              <div className="text-xs text-[var(--text-faint)]">当前主情绪</div>
-              <div className="mt-1 text-lg font-semibold text-[var(--text)]">{dominantEmotion.label}</div>
-            </div>
-            <div className={`flex h-14 w-14 items-center justify-center rounded-full ${dominantEmotion.bgColor}`}>
-              <dominantEmotion.icon className="h-7 w-7" style={{ color: dominantEmotion.color }} />
-            </div>
+      <div className="flex-1 space-y-3 overflow-auto px-4 pb-4">
+        {/* 用户情绪 */}
+        <EmotionCard
+          analysis={userAnalysis}
+          icon={User}
+          title="用户情绪"
+          label="对方情绪"
+        />
+
+        {/* AI 当前状态 */}
+        <PresenceCard />
+
+        {/* AI 动态心情 */}
+        {dynamicMoodAnalysis ? (
+          <EmotionCard
+            analysis={dynamicMoodAnalysis}
+            icon={Brain}
+            title="AI 当前心情"
+            label="动态心情"
+          />
+        ) : (
+          <div className="rounded-2xl bg-white/40 p-4 text-center">
+            <Brain className="mx-auto mb-1 h-5 w-5 text-[var(--text-faint)]" />
+            <div className="text-xs text-[var(--text-faint)]">心情待定</div>
           </div>
+        )}
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-2xl bg-rose-50 px-3 py-2">
-              <div className="flex items-center gap-2 text-[11px] text-rose-500">
-                <Activity className="h-3.5 w-3.5" />
-                情绪强度
-              </div>
-              <div className="mt-1 text-xl font-semibold text-[var(--text)]">{analysis.intensity}</div>
-            </div>
-
-            <div className="rounded-2xl bg-sky-50 px-3 py-2">
-              <div className="flex items-center gap-2 text-[11px] text-sky-500">
-                <ShiftIcon className="h-3.5 w-3.5" />
-                最近变化
-              </div>
-              <div className="mt-1 text-sm font-semibold text-[var(--text)]">
-                {shiftEmotion.label} {analysis.shiftDelta >= 0 ? "+" : ""}
-                {analysis.shiftDelta}%
-              </div>
-            </div>
+        {/* AI 自身情绪 */}
+        {aiAnalysis ? (
+          <EmotionCard
+            analysis={aiAnalysis}
+            icon={Bot}
+            title="AI 情绪"
+            label="AI 自身情绪"
+          />
+        ) : (
+          <div className="rounded-2xl bg-white/40 p-4 text-center">
+            <Bot className="mx-auto mb-1 h-5 w-5 text-[var(--text-faint)]" />
+            <div className="text-xs text-[var(--text-faint)]">等待 AI 回复后显示其情绪状态</div>
           </div>
-
-          <div className="mt-3 text-[11px] text-[var(--text-faint)]">
-            {analysis.source === "backend"
-              ? "本轮回复已使用后端情绪判断参与生成。"
-              : `基于最近 ${analysis.sampleSize} 条对话做本地估算。`}
-          </div>
-        </div>
-
-        {analysis.guidance ? (
-          <div className="rounded-2xl bg-white/80 p-4">
-            <div className="mb-2 text-xs font-medium text-[var(--text)]">当前回复策略</div>
-            <div className="text-sm leading-6 text-[var(--text-soft)]">{analysis.guidance}</div>
-          </div>
-        ) : null}
-
-        <div className="space-y-3">
-          {EMOTIONS.map((emotion) => {
-            const percent = analysis.scores[emotion.key] || 0;
-            return (
-              <div key={emotion.key} className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5">
-                    <div className={`flex h-6 w-6 items-center justify-center rounded-full ${emotion.bgColor}`}>
-                      <emotion.icon className="h-3.5 w-3.5" style={{ color: emotion.color }} />
-                    </div>
-                    <span className="text-xs font-medium text-[var(--text)]">{emotion.label}</span>
-                  </div>
-                  <span className="text-xs font-mono text-[var(--text-faint)]">{percent}%</span>
-                </div>
-
-                <div className="h-2.5 w-full overflow-hidden rounded-full bg-gray-100">
-                  <motion.div
-                    className="h-full rounded-full"
-                    style={{ backgroundColor: emotion.color }}
-                    initial={{ width: 0 }}
-                    animate={{ width: `${percent}%` }}
-                    transition={{ duration: 0.45, ease: "easeOut" }}
-                  />
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        )}
       </div>
     </div>
   );

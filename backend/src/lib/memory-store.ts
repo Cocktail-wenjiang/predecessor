@@ -35,6 +35,10 @@ interface CreateMemoryInput {
 
 const STORE_VERSION = 1;
 
+// In-memory cache to avoid re-reading large JSON files on every request
+const storeCache = new Map<string, { store: MemoryStoreFile; loadedAt: number }>();
+const CACHE_TTL = 30_000; // 30s cache for reads
+
 function getMemoryRoot(): string {
   const configuredRoot = process.env.MEMORY_STORE_ROOT || "./workspace-data/memories";
   const absoluteRoot = path.resolve(process.cwd(), "..", configuredRoot);
@@ -46,25 +50,51 @@ function getMemoryFilePath(userId: string): string {
   return path.join(getMemoryRoot(), `${userId}.json`);
 }
 
+function invalidateStoreCache(userId: string): void {
+  storeCache.delete(userId);
+}
+
 function readStore(userId: string): MemoryStoreFile {
+  const cached = storeCache.get(userId);
   const filePath = getMemoryFilePath(userId);
+
+  // If cache is fresh and file hasn't been modified, return cached
+  if (cached && Date.now() - cached.loadedAt < CACHE_TTL) {
+    try {
+      const fileStat = fs.statSync(filePath);
+      if (fileStat.mtimeMs <= cached.loadedAt) return cached.store;
+    } catch {
+      // File doesn't exist, return empty
+      return { version: STORE_VERSION, memories: [] };
+    }
+  }
+
   if (!fs.existsSync(filePath)) {
-    return { version: STORE_VERSION, memories: [] };
+    const empty: MemoryStoreFile = { version: STORE_VERSION, memories: [] };
+    storeCache.set(userId, { store: empty, loadedAt: Date.now() });
+    return empty;
   }
 
   const raw = fs.readFileSync(filePath, "utf8");
   if (!raw.trim()) {
-    return { version: STORE_VERSION, memories: [] };
+    const empty: MemoryStoreFile = { version: STORE_VERSION, memories: [] };
+    storeCache.set(userId, { store: empty, loadedAt: Date.now() });
+    return empty;
   }
 
   const parsed = JSON.parse(raw) as Partial<MemoryStoreFile>;
-  return {
+  const store: MemoryStoreFile = {
     version: STORE_VERSION,
     memories: Array.isArray(parsed.memories) ? parsed.memories : []
   };
+  storeCache.set(userId, { store, loadedAt: Date.now() });
+  return store;
 }
 
 function writeStore(userId: string, store: MemoryStoreFile): void {
+  // Update cache immediately so subsequent reads don't read stale file
+  storeCache.set(userId, { store, loadedAt: Date.now() });
+
   const filePath = getMemoryFilePath(userId);
   const tempPath = `${filePath}.tmp`;
 

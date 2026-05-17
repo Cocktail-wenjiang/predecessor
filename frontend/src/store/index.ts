@@ -65,6 +65,14 @@ export interface Memory {
   emotionalTag?: string | null;
   importance: number;
   createdAt: string;
+  metadata?: Record<string, unknown> | null;
+}
+
+export interface PresenceInfo {
+  state: string;
+  label: string;
+  description: string;
+  updatedAt: number;
 }
 
 export interface EmotionSignal {
@@ -168,12 +176,18 @@ interface AppState {
   memories: Memory[];
   liveEmotion: EmotionSignal | null;
   liveRelationship: RelationshipSignal | null;
+  aiEmotion: EmotionSignal | null;
+  aiDynamicMood: EmotionSignal | null;
+  aiPresence: PresenceInfo | null;
 
   setPersonas: (personas: Persona[]) => void;
   setActivePersonaId: (id: string | null) => void;
   setMemories: (memories: Memory[]) => void;
   setLiveEmotion: (emotion: EmotionSignal | null) => void;
   setLiveRelationship: (relationship: RelationshipSignal | null) => void;
+  setAIEmotion: (emotion: EmotionSignal | null) => void;
+  setAIDynamicMood: (mood: EmotionSignal | null) => void;
+  setAIPresence: (presence: PresenceInfo | null) => void;
 
   // Workspace
   workspaceId: string | null;
@@ -223,8 +237,6 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (get().socket) return;
 
     const socket = getSocket();
-    const state = get();
-
     socket.off("bridge:state");
     socket.off("bridge:error");
     socket.off("chat:token");
@@ -295,11 +307,11 @@ export const useAppStore = create<AppState>((set, get) => ({
       get().addContentBlock(resultBlock);
     });
 
-    socket.on("chat:tool_loop_iteration", ({ iteration, maxIterations }: { iteration: number; maxIterations: number }) => {
+    socket.on("chat:tool_loop_iteration", ({ iteration }: { iteration: number; maxIterations: number }) => {
       set({ toolLoopIteration: iteration });
     });
 
-    socket.on("chat:tool_executing", ({ toolUseId, name }: { toolUseId: string; name: string }) => {
+    socket.on("chat:tool_executing", ({ toolUseId }: { toolUseId: string; name: string }) => {
       const blocks = get().currentBlocks;
       const idx = blocks.findIndex((b) => b.id === toolUseId);
       if (idx >= 0) {
@@ -307,7 +319,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       }
     });
 
-    socket.on("chat:thinking", ({ text }: { text: string }) => {
+    socket.on("chat:thinking", () => {
       // 可以追加到专门的思考块
     });
 
@@ -327,6 +339,18 @@ export const useAppStore = create<AppState>((set, get) => ({
       get().setLiveRelationship({ ...relationship, updatedAt: Date.now() });
     });
 
+    socket.on("chat:ai_emotion", (emotion: Omit<EmotionSignal, "updatedAt">) => {
+      get().setAIEmotion({ ...emotion, updatedAt: Date.now() });
+    });
+
+    socket.on("chat:dynamic_emotion", (emotion: Omit<EmotionSignal, "updatedAt">) => {
+      get().setAIDynamicMood({ ...emotion, updatedAt: Date.now() });
+    });
+
+    socket.on("chat:presence", (presence: { state: string; label: string; description: string }) => {
+      get().setAIPresence({ ...presence, updatedAt: Date.now() });
+    });
+
     socket.on("chat:memories_updated", async () => {
       try {
         const data = await api.getMemories() as { memories: Memory[] };
@@ -336,11 +360,12 @@ export const useAppStore = create<AppState>((set, get) => ({
       }
     });
 
-    socket.on("chat:error", ({ error }: { error: string }) => {
+    socket.on("chat:error", () => {
       set({
         isStreaming: false,
         toolLoopActive: false,
-        streamingText: ""
+        // Keep streamingText — error may fire after partial text was received.
+        // onStreamEnd still runs on chat:done and needs whatever accumulated.
       });
     });
 
@@ -416,15 +441,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       };
       get().addMessage(assistantMsg);
     } else {
-      // Placeholder when no real content – prevents disappearing UI.
-      const placeholderMsg: ChatMessage = {
-        id: `assistant-${Date.now()}`,
-        role: "assistant",
-        content: "[无回复内容]",
-        timestamp: Date.now(),
-        status: "sent"
-      };
-      get().addMessage(placeholderMsg);
+      // Stream ended with no content — skip, no fake placeholder.
     }
     set({ isStreaming: false, streamingText: "", currentBlocks: [], toolLoopActive: false, toolLoopIteration: 0 });
   },
@@ -451,12 +468,18 @@ export const useAppStore = create<AppState>((set, get) => ({
   memories: [],
   liveEmotion: null,
   liveRelationship: null,
+  aiEmotion: null,
+  aiDynamicMood: null,
+  aiPresence: null,
 
   setPersonas: (personas) => set({ personas }),
   setActivePersonaId: (id) => set({ activePersonaId: id }),
   setMemories: (memories) => set({ memories }),
   setLiveEmotion: (emotion) => set({ liveEmotion: emotion }),
   setLiveRelationship: (relationship) => set({ liveRelationship: relationship }),
+  setAIEmotion: (emotion) => set({ aiEmotion: emotion }),
+  setAIDynamicMood: (mood) => set({ aiDynamicMood: mood }),
+  setAIPresence: (presence) => set({ aiPresence: presence }),
 
   // ===== Workspace =====
   workspaceId: null,

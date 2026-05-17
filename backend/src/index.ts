@@ -20,6 +20,8 @@ import { createBridgeRouter } from "./routes/bridge";
 import { toolsRouter } from "./routes/tools";
 import { exSkillRouter } from "./routes/ex-skill";
 import { weflowRouter } from "./routes/weflow";
+import { memoryRecallRouter } from "./routes/memory-recall";
+import { presenceRouter } from "./routes/presence";
 
 const app = express();
 const server = createServer(app);
@@ -60,6 +62,8 @@ app.use("/api/chat", createChatRouter(bridgeClient));
 app.use("/api/persona", personaRouter);
 app.use("/api/import", importRouter);
 app.use("/api/memory", memoryRouter);
+app.use("/api/memory/recall", memoryRecallRouter);
+app.use("/api/presence", presenceRouter);
 app.use("/api/workspace", workspaceRouter);
 app.use("/api/tools", toolsRouter);
 app.use("/api/ex-skill", exSkillRouter);

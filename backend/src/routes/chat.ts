@@ -288,7 +288,7 @@ export function createChatRouter(bridgeClient: BridgeClient) {
         })),
         speechProfileText,
       }),
-      max_tokens: req.body.max_tokens || 2048,
+      max_tokens: req.body.max_tokens || 32768,
       temperature: req.body.temperature ?? 0.7,
       tools: req.body.tools || [],
     };

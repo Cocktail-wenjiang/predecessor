@@ -1,11 +1,39 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback } from "react";
-import { Brain, Upload, ChevronDown, Trash2, CheckSquare, Square } from "lucide-react";
+import { Brain, Upload, ChevronDown, Trash2, CheckSquare, Square, ChevronRight } from "lucide-react";
 import { useAppStore, Memory } from "@/store";
 import { MemoryCard } from "./MemoryCard";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "";
+
+type CategoryGroup = {
+  category: string;
+  label: string;
+  items: Memory[];
+};
+
+const CATEGORY_LABELS: Record<string, string> = {
+  profile: "个人信息",
+  preference: "偏好",
+  habit: "习惯",
+  conflict: "吵架记录",
+  special_date: "特殊日期",
+  relationship: "关系线索",
+  shared_fact: "共享信息",
+  emotion_shift: "情绪变化",
+};
+
+const CATEGORY_COLORS: Record<string, string> = {
+  profile: "bg-blue-50 text-blue-600",
+  preference: "bg-amber-50 text-amber-600",
+  habit: "bg-green-50 text-green-600",
+  conflict: "bg-red-50 text-red-500",
+  special_date: "bg-pink-50 text-pink-500",
+  relationship: "bg-purple-50 text-purple-500",
+  shared_fact: "bg-sky-50 text-sky-500",
+  emotion_shift: "bg-violet-50 text-violet-500",
+};
 
 export function MemoryPanel() {
   const memories = useAppStore((state) => state.memories);
@@ -13,25 +41,15 @@ export function MemoryPanel() {
   const setMemoryUploadOpen = useAppStore((state) => state.setMemoryUploadOpen);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [showScrollHint, setShowScrollHint] = useState(false);
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [selectedIds, setSelectedIds] = useState(new Set<string>());
   const [deleting, setDeleting] = useState(false);
-  const [summary, setSummary] = useState<Array<{ type: string; count: number }>>([]);
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
 
   const refreshMemories = useCallback(async () => {
     try {
       const { api } = await import("@/lib/api");
-      const [data, summaryData] = await Promise.all([
-        api.getMemories() as Promise<{ memories: Memory[] }>,
-        api.getMemorySummary().catch(() => null) as Promise<{ byType?: Array<{ type: string; _count: { type: number } }> } | null>,
-      ]);
-
+      const data = await api.getMemories() as { memories: Memory[] };
       setMemories(data.memories || []);
-      setSummary(
-        summaryData?.byType?.slice(0, 4).map((item) => ({
-          type: item.type,
-          count: item._count.type,
-        })) || []
-      );
     } catch (error) {
       console.error("加载记忆失败:", error);
     }
@@ -42,60 +60,54 @@ export function MemoryPanel() {
   }, [refreshMemories]);
 
   useEffect(() => {
-    if (scrollRef.current && memories.length > 5) {
-      setShowScrollHint(true);
-    }
-  }, [memories.length]);
-
-  useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
     const check = () => {
       const needsScroll = el.scrollHeight > el.clientHeight;
       if (!needsScroll) setShowScrollHint(false);
+      else setShowScrollHint(true);
     };
     check();
     const observer = new ResizeObserver(check);
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [memories]);
 
   useEffect(() => {
-    const ids = new Set(memories.map((memory) => memory.id));
+    const ids = new Set(memories.map((m) => m.id));
     setSelectedIds((prev) => {
       const next = new Set(prev);
-      let changed = false;
       for (const id of prev) {
-        if (!ids.has(id)) {
-          next.delete(id);
-          changed = true;
-        }
+        if (!ids.has(id)) next.delete(id);
       }
-      return changed ? next : prev;
+      return next;
     });
   }, [memories]);
 
   const toggleSelect = useCallback((id: string) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  }, []);
+
+  const toggleGroup = useCallback((category: string) => {
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      next.has(category) ? next.delete(category) : next.add(category);
       return next;
     });
   }, []);
 
   const toggleAll = useCallback(() => {
-    if (selectedIds.size === memories.length && memories.length > 0) {
-      setSelectedIds(new Set());
-    } else {
-      setSelectedIds(new Set(memories.map((memory) => memory.id)));
-    }
+    const allSelected = memories.length > 0 && selectedIds.size === memories.length;
+    setSelectedIds(allSelected ? new Set() : new Set(memories.map((m) => m.id)));
   }, [memories, selectedIds.size]);
 
   const handleDeleteSelected = async () => {
     if (selectedIds.size === 0) return;
     if (!window.confirm(`确定要删除选中的 ${selectedIds.size} 条记忆吗？`)) return;
-
     setDeleting(true);
     try {
       const res = await fetch(`${API_URL}/api/memory`, {
@@ -104,7 +116,7 @@ export function MemoryPanel() {
         body: JSON.stringify({ ids: [...selectedIds] }),
       });
       if (res.ok) {
-        setMemories(memories.filter((memory) => !selectedIds.has(memory.id)));
+        setMemories(memories.filter((m) => !selectedIds.has(m.id)));
         setSelectedIds(new Set());
         void refreshMemories();
       }
@@ -115,13 +127,11 @@ export function MemoryPanel() {
 
   const handleClearAll = async () => {
     if (!window.confirm("确定要清空所有记忆吗？AI 聊天将不再引用这些记忆。")) return;
-
     setDeleting(true);
     try {
       await fetch(`${API_URL}/api/memory`, { method: "DELETE" });
       setMemories([]);
       setSelectedIds(new Set());
-      setSummary([]);
     } finally {
       setDeleting(false);
     }
@@ -129,13 +139,69 @@ export function MemoryPanel() {
 
   const allSelected = memories.length > 0 && selectedIds.size === memories.length;
 
+  // Split memories into short-term and long-term
+  const shortTermMemories = memories.filter((m) => m.type === "short_term");
+  const longTermMemories = memories.filter((m) => m.type !== "short_term");
+
+  function groupByCategory(mems: Memory[]): CategoryGroup[] {
+    const groups = new Map<string, Memory[]>();
+    for (const m of mems) {
+      const cat = (m.metadata as any)?.category || "relationship";
+      if (!groups.has(cat)) groups.set(cat, []);
+      groups.get(cat)!.push(m);
+    }
+    return [...groups.entries()]
+      .map(([category, items]) => ({ category, label: CATEGORY_LABELS[category] || category, items }))
+      .sort((a, b) => b.items.length - a.items.length);
+  }
+
+  function renderMemoryGroup(group: CategoryGroup, isLongTerm: boolean) {
+    const isCollapsed = collapsed.has(`${isLongTerm ? "lt" : "st"}:${group.category}`);
+    const colorClass = CATEGORY_COLORS[group.category] || "bg-gray-50 text-gray-500";
+
+    return (
+      <div key={group.category} className="rounded-xl overflow-hidden bg-white/30">
+        <button
+          onClick={() => toggleGroup(`${isLongTerm ? "lt" : "st"}:${group.category}`)}
+          className="flex w-full items-center justify-between px-2.5 py-1.5 text-[10px] transition-colors hover:bg-white/40"
+        >
+          <span className="flex items-center gap-1.5">
+            <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-medium ${colorClass}`}>
+              {group.label}
+            </span>
+            <span className="text-[var(--text-faint)]">{group.items.length}</span>
+          </span>
+          <ChevronRight
+            className={`h-3 w-3 text-[var(--text-faint)] transition-transform ${isCollapsed ? "" : "rotate-90"}`}
+          />
+        </button>
+        {!isCollapsed ? (
+          <div className="space-y-1 px-1.5 pb-2">
+            {group.items.map((memory) => (
+              <MemoryCard
+                key={memory.id}
+                memory={memory}
+                showCheckbox
+                checked={selectedIds.has(memory.id)}
+                onToggle={() => toggleSelect(memory.id)}
+              />
+            ))}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+
   return (
     <div className="flex h-full min-h-0 flex-col">
+      {/* Header */}
       <div className="flex items-center justify-between px-1 pb-2 shrink-0">
         <div className="flex items-center gap-1.5 text-sm font-semibold text-[var(--text)]">
           <Brain className="h-4 w-4 text-[var(--accent)]" />
           记忆
-          {memories.length > 0 ? <span className="text-[10px] font-normal text-[var(--text-faint)]">{memories.length} 条</span> : null}
+          {memories.length > 0 && (
+            <span className="text-[10px] font-normal text-[var(--text-faint)]">{memories.length} 条</span>
+          )}
         </div>
         <div className="flex items-center gap-1">
           {showScrollHint ? (
@@ -157,16 +223,7 @@ export function MemoryPanel() {
         </div>
       </div>
 
-      {summary.length > 0 ? (
-        <div className="mb-2 flex flex-wrap gap-1 px-1 text-[10px] text-[var(--text-faint)]">
-          {summary.map((item) => (
-            <span key={item.type} className="rounded-full bg-white/65 px-2 py-1">
-              {item.type}: {item.count}
-            </span>
-          ))}
-        </div>
-      ) : null}
-
+      {/* Batch actions */}
       {memories.length > 0 ? (
         <div className="flex items-center justify-between px-1 pb-1.5 shrink-0">
           <button
@@ -175,7 +232,7 @@ export function MemoryPanel() {
           >
             {allSelected ? <CheckSquare className="h-3.5 w-3.5 text-[var(--accent)]" /> : <Square className="h-3.5 w-3.5" />}
             {allSelected ? "取消全选" : "全选"}
-            {selectedIds.size > 0 ? <span className="text-[var(--accent)]">({selectedIds.size})</span> : null}
+            {selectedIds.size > 0 && <span className="text-[var(--accent)]">({selectedIds.size})</span>}
           </button>
           <div className="flex items-center gap-1">
             {selectedIds.size > 0 ? (
@@ -200,23 +257,15 @@ export function MemoryPanel() {
         </div>
       ) : null}
 
+      {/* Memory list */}
       <div
         ref={scrollRef}
-        className="min-h-0 flex-1 space-y-1.5 overflow-x-hidden overflow-y-auto pr-1 scroll-smooth"
+        className="min-h-0 flex-1 space-y-3 overflow-x-hidden overflow-y-auto pr-1 scroll-smooth"
         style={{
           scrollbarWidth: "thin",
           scrollbarColor: "rgba(255,143,177,0.35) transparent",
         }}
       >
-        {memories.map((memory) => (
-          <MemoryCard
-            key={memory.id}
-            memory={memory}
-            showCheckbox
-            checked={selectedIds.has(memory.id)}
-            onToggle={() => toggleSelect(memory.id)}
-          />
-        ))}
         {memories.length === 0 ? (
           <div className="py-8 text-center">
             <div className="mb-2 text-[var(--text-faint)]">
@@ -230,7 +279,29 @@ export function MemoryPanel() {
               文件夹或文档
             </div>
           </div>
-        ) : null}
+        ) : (
+          <>
+            {/* Short-term section */}
+            {shortTermMemories.length > 0 ? (
+              <div className="space-y-1.5">
+                <div className="px-1 text-[10px] font-medium text-[var(--text-faint)] uppercase tracking-wider">
+                  最近短期记忆 ({shortTermMemories.length})
+                </div>
+                {groupByCategory(shortTermMemories).map((group) => renderMemoryGroup(group, false))}
+              </div>
+            ) : null}
+
+            {/* Long-term section */}
+            {longTermMemories.length > 0 ? (
+              <div className="space-y-1.5">
+                <div className="px-1 text-[10px] font-medium text-[var(--text-faint)] uppercase tracking-wider">
+                  长期记忆 ({longTermMemories.length})
+                </div>
+                {groupByCategory(longTermMemories).map((group) => renderMemoryGroup(group, true))}
+              </div>
+            ) : null}
+          </>
+        )}
       </div>
     </div>
   );
