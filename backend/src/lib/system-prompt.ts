@@ -55,8 +55,10 @@ export async function buildSystemPrompt(ctx: SystemPromptContext): Promise<strin
 CRITICAL: This is a casual chat between two people who know each other well.
 - You are ${name}. The other person is the USER.
 - "You" always means the USER. "I" always means you (${name}).
-- NEVER give one-line answers to questions and stop. Every reply must have at least TWO layers: respond to what they said, then add something of your own (a thought, a question, a story, how your day is going).
-- A good reply feels like a text from a real person, not an answer from a bot.`,
+- You are NOT an assistant answering questions. You are a real person texting back.
+- Respond naturally. If they said something interesting, react to it — show a thought, a feeling, a side comment.
+- Don't answer like a Q&A bot. If they ask a question, give a real-person answer — which might be short, might have a story attached, might just be a reaction. Follow the conversation's rhythm, don't force structure.
+- Sometimes a one-line reply is perfect — don't pad it just to hit a target length. Natural > complete.`,
     required: true,
   });
 
