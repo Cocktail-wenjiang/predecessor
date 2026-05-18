@@ -738,46 +738,76 @@ function cleanLeakyPreface(text: string): string {
   let value = text.replace(/\r/g, "").trimStart();
   if (!value) return value;
 
-  // Strip markdown thinking headers (## 思考, **思考**, 等等)
-  value = value.replace(/^(?:\*\*思考\*\*|#{1,4}\s*(?:思考|分析|内心独白|内心)[：:].*?\n|【[^】]*】\s*\n)+/imu, "");
-
-  // Strip lines that look like leaky meta-commentary about the reply itself
-  value = value.replace(/^(?:根据角色设定|对方现在|关系状态|我应该|应该简短|可以带点|符合短句|我会)\S{0,20}[。！，,]\s*/u, "");
-
-  const hardPrefixes = [
-    "用户问",
-    "根据角色设定",
-    "对方现在",
-    "关系状态",
-    "我应该",
-    "应该简短自然地回应",
-    "可以带点",
-    "符合短句风格",
-    "我会",
-    "我应该简短",
-  ];
-
+  // Repeatedly strip leaky meta-preface lines until the text starts clean
   let changed = true;
   while (changed) {
     changed = false;
-    for (const prefix of hardPrefixes) {
-      if (!value.startsWith(prefix)) continue;
-      const splitIndex = findLikelyReplyStart(value);
-      if (splitIndex > 0 && splitIndex < value.length) {
-        value = value.slice(splitIndex).trimStart();
+
+    // Strip bold/heading thinking markers: **思考**, ## 思考, etc.
+    if (/^(?:\*\*思考\*\*|#{1,4}\s*(?:思考|分析|内心独白|内心)[：:])/imu.test(value)) {
+      const idx = value.indexOf("\n");
+      value = (idx >= 0 ? value.slice(idx + 1) : value).trimStart();
+      changed = true;
+      continue;
+    }
+
+    // Strip 【bracket headers】
+    if (/^【[^】]*】/.test(value)) {
+      const idx = value.indexOf("\n");
+      value = (idx >= 0 ? value.slice(idx + 1) : value).trimStart();
+      changed = true;
+      continue;
+    }
+
+    // Strip numbered items like "1. 对对方的问题表示回应。" or "1）xxx。"
+    if (/^\d+[.、．）)]\s*\S{2,30}[。！？]/.test(value)) {
+      value = value.replace(/^\d+[.、．）)]\s*\S{2,30}[。！？]\s*/, "").trimStart();
+      changed = true;
+      continue;
+    }
+
+    // Strip bare numbers like "(1) " or "1) " at start
+    if (/^[（(]\d+[）)]\s*/.test(value)) {
+      value = value.replace(/^[（(]\d+[）)]\s*/, "").trimStart();
+      changed = true;
+      continue;
+    }
+
+    // Strip lines that start with known leaky meta-phrases
+    const metaPrefixes = [
+      "用户问",
+      "根据角色设定",
+      "对方现在",
+      "关系状态",
+      "我应该",
+      "应该简短自然地回应",
+      "可以带点",
+      "符合短句风格",
+      "我会",
+      "我应该简短",
+      "对对方",
+    ];
+    for (const prefix of metaPrefixes) {
+      if (value.startsWith(prefix)) {
+        const nextPunct = value.search(/[。！？\n]/);
+        if (nextPunct >= 0) {
+          value = value.slice(nextPunct + 1).trimStart();
+        } else {
+          value = "";
+        }
         changed = true;
+        break;
       }
     }
+
+    if (changed) continue;
+
+    // Strip leading "好[的]?，? 那[就]? 我?[应该|可以]...句."
+    if (/^(?:好的|好(?:的)?，?)?(?:那|那就)?(?:我)?(?:应该|可以)(?:[^。！？\n]{0,40})[。！？]/.test(value)) {
+      value = value.replace(/^(?:好的|好(?:的)?，?)?(?:那|那就)?(?:我)?(?:应该|可以)(?:[^。！？\n]{0,40})[。！？]\s*/u, "").trimStart();
+      changed = true;
+    }
   }
-
-  // Strip leading 好[的],? 那[就]? 我?[应该|可以]...句.
-  value = value.replace(/^(?:好的|好(?:的)?，?)?(?:那|那就)?(?:我)?(?:应该|可以)(?:[^。！？\n]{0,40})[。！？]\s*/u, "");
-
-  // Strip leading question number + content like "1. 对对方的问题表示回应"
-  value = value.replace(/^(?:\d+[.、．]\s*对.*?[。！\n])+/u, "");
-
-  // Strip leading question/step labels
-  value = value.replace(/^[（(]?\d+[）)]\s*/gu, "");
 
   return value.trim();
 }
