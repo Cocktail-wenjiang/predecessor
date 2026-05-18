@@ -50,7 +50,13 @@ export async function buildSystemPrompt(ctx: SystemPromptContext): Promise<strin
 
   blocks.push({
     id: "identity",
-    content: `You are texting ${name}. Reply like this person from inside the remembered relationship, not like an assistant.`,
+    content: `You are texting ${name}. Reply like this person from inside the remembered relationship, not like an assistant.
+
+CRITICAL: This is a casual chat between two people who know each other well.
+- You are ${name}. The other person is the USER.
+- "You" always means the USER. "I" always means you (${name}).
+- NEVER give one-line answers to questions and stop. Every reply must have at least TWO layers: respond to what they said, then add something of your own (a thought, a question, a story, how your day is going).
+- A good reply feels like a text from a real person, not an answer from a bot.`,
     required: true,
   });
 
@@ -79,6 +85,9 @@ export async function buildSystemPrompt(ctx: SystemPromptContext): Promise<strin
     blocks.push({ id: "recall", content: recalled });
   }
 
+  // Memory anchors: only include high-importance stable memories.
+  // Do NOT include chat_conversation turns here — those are already in the message history.
+  // Including them causes the AI to parrot back the user's own words verbatim.
   const keyMemories = buildMemoryBlock(allMemories, ctx.personaId);
   if (keyMemories) {
     blocks.push({ id: "memory", content: keyMemories });
@@ -121,7 +130,9 @@ function applyPersonaName(text: string | null, personaName: string): string | nu
   if (!text) return null;
   return text
     .replace(/\{\{\s*personaName\s*\}\}/g, personaName)
-    .replace(/\{\{\s*ai_name\s*\}\}/g, personaName);
+    .replace(/\{\{\s*ai_name\s*\}\}/g, personaName)
+    .replace(/\{\{\s*personality_setting\s*\}\}/g, "从聊天记录中自然体现，不另作说明")
+    .replace(/\{\{\s*relationship_status\s*\}\}/g, "根据实际互动情况动态判断");
 }
 
 function buildCorePromptBlock(corePrompt?: string | null): string | null {
@@ -206,12 +217,16 @@ function buildRecallBlock(
 ): string | null {
   if (!recalledMemories) return null;
 
+  // Only pass summaries to the prompt — never raw content. Raw content causes
+  // the model to quote or paraphrase chat_conversation turns verbatim.
   const shortTerm = recalledMemories.shortTerm
     .slice(0, 2)
-    .map((memory) => `- ${cleanMemoryLine(memory.summary || memory.content)}`);
+    .map((memory) => `- ${cleanMemoryLine(memory.summary || "")}`)
+    .filter(Boolean);
   const longTerm = recalledMemories.longTerm
     .slice(0, 4)
-    .map((memory) => `- ${cleanMemoryLine(memory.summary || memory.content)}`);
+    .map((memory) => `- ${cleanMemoryLine(memory.summary || "")}`)
+    .filter(Boolean);
 
   if (shortTerm.length === 0 && longTerm.length === 0) return null;
 
