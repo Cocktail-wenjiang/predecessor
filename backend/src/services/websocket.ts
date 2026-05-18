@@ -738,9 +738,11 @@ function cleanLeakyPreface(text: string): string {
   let value = text.replace(/\r/g, "").trimStart();
   if (!value) return value;
 
-  // Strip markdown-style thinking headers (e.g., "【思考】" or "## 思考")
-  value = value.replace(/^#{0,3}\s*(?:思考|分析|内心独白)[：:].*?\n\s*/imu, "");
-  value = value.replace(/^【[^】]*】\s*\n\s*/gu, "");
+  // Strip markdown thinking headers (## 思考, **思考**, 等等)
+  value = value.replace(/^(?:\*\*思考\*\*|#{1,4}\s*(?:思考|分析|内心独白|内心)[：:].*?\n|【[^】]*】\s*\n)+/imu, "");
+
+  // Strip lines that look like leaky meta-commentary about the reply itself
+  value = value.replace(/^(?:根据角色设定|对方现在|关系状态|我应该|应该简短|可以带点|符合短句|我会)\S{0,20}[。！，,]\s*/u, "");
 
   const hardPrefixes = [
     "用户问",
@@ -768,7 +770,15 @@ function cleanLeakyPreface(text: string): string {
     }
   }
 
+  // Strip leading 好[的],? 那[就]? 我?[应该|可以]...句.
   value = value.replace(/^(?:好的|好(?:的)?，?)?(?:那|那就)?(?:我)?(?:应该|可以)(?:[^。！？\n]{0,40})[。！？]\s*/u, "");
+
+  // Strip leading question number + content like "1. 对对方的问题表示回应"
+  value = value.replace(/^(?:\d+[.、．]\s*对.*?[。！\n])+/u, "");
+
+  // Strip leading question/step labels
+  value = value.replace(/^[（(]?\d+[）)]\s*/gu, "");
+
   return value.trim();
 }
 
