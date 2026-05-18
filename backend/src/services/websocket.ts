@@ -339,7 +339,7 @@ function normalizeIncomingMessages(raw: unknown): Array<{ role: string; content:
       if (isNoiseMessage(message.content)) return false;
       return true;
     })
-    .slice(-80);
+    .slice(-200);
 }
 
 function normalizeMessageContent(content: unknown): string {
@@ -737,6 +737,10 @@ function finalizeAssistantReply(args: {
 function cleanLeakyPreface(text: string): string {
   let value = text.replace(/\r/g, "").trimStart();
   if (!value) return value;
+
+  // Strip markdown-style thinking headers (e.g., "【思考】" or "## 思考")
+  value = value.replace(/^#{0,3}\s*(?:思考|分析|内心独白)[：:].*?\n\s*/imu, "");
+  value = value.replace(/^【[^】]*】\s*\n\s*/gu, "");
 
   const hardPrefixes = [
     "用户问",

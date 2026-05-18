@@ -119,7 +119,9 @@ function loadPersonaOverride(personaName: string): string | null {
 
 function applyPersonaName(text: string | null, personaName: string): string | null {
   if (!text) return null;
-  return text.replace(/\{\{\s*personaName\s*\}\}/g, personaName);
+  return text
+    .replace(/\{\{\s*personaName\s*\}\}/g, personaName)
+    .replace(/\{\{\s*ai_name\s*\}\}/g, personaName);
 }
 
 function buildCorePromptBlock(corePrompt?: string | null): string | null {
