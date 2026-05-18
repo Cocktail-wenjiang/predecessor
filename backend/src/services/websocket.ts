@@ -103,6 +103,7 @@ export function setupWebSocket(io: SocketIOServer, bridgeClient: BridgeClient) {
         }
 
         let fullResponse = "";
+        let emittedResponse = "";
         const seenDeltas = new Set<string>();
 
         console.log("[WS] chat:stream start, model=", model, "msgs=", messages.length, "chatId=", chatId);
@@ -136,15 +137,18 @@ export function setupWebSocket(io: SocketIOServer, bridgeClient: BridgeClient) {
               const delta = (event as Record<string, unknown>).delta as Record<string, unknown> | undefined;
               const chunkText = typeof delta?.text === "string" && delta.text
                 ? delta.text
-                : typeof delta?.thinking === "string" && delta.thinking
-                  ? delta.thinking
-                  : "";
+                : "";
               if (chunkText) {
                 const key = `${event.type || ""}:${event.index ?? ""}:${chunkText}`;
                 if (!seenDeltas.has(key)) {
                   seenDeltas.add(key);
                   fullResponse += chunkText;
-                  socket.emit("chat:token", { text: chunkText });
+                  const cleaned = cleanLeakyPreface(fullResponse);
+                  const unsent = cleaned.slice(emittedResponse.length);
+                  if (unsent) {
+                    emittedResponse = cleaned;
+                    socket.emit("chat:token", { text: unsent });
+                  }
                 }
               }
             },
@@ -163,6 +167,15 @@ export function setupWebSocket(io: SocketIOServer, bridgeClient: BridgeClient) {
                     content: lastUserMessage.content.slice(0, 8000),
                   });
                 }
+                const finalReply = finalizeAssistantReply({
+                  raw: fullResponse,
+                  emitted: emittedResponse,
+                  messages,
+                  currentEmotion: pipelineResult.currentEmotion,
+                  relationshipState: pipelineResult.relationshipState,
+                  userMessage: latestUserMessage?.content || "",
+                });
+                fullResponse = finalReply;
                 if (fullResponse.trim()) {
                   appendConversationTurn(user.id, chatId, {
                     role: "assistant",
@@ -178,12 +191,23 @@ export function setupWebSocket(io: SocketIOServer, bridgeClient: BridgeClient) {
         );
 
         // 模型偶尔会返回空响应（异常/拒绝生成），兜底让用户至少得到一句回复
+        fullResponse = finalizeAssistantReply({
+          raw: fullResponse,
+          emitted: emittedResponse,
+          messages,
+          currentEmotion: pipelineResult.currentEmotion,
+          relationshipState: pipelineResult.relationshipState,
+          userMessage: latestUserMessage?.content || "",
+        });
+        emittedResponse = fullResponse;
+
         if (!fullResponse.trim()) {
           const fallback = generateFallbackReply({
             personaName: persona?.name,
             currentEmotion: pipelineResult.currentEmotion,
             relationshipState: pipelineResult.relationshipState,
             userMessage: latestUserMessage?.content || "",
+            messages,
           });
           fullResponse = fallback;
           socket.emit("chat:token", { text: fallback });
@@ -290,6 +314,14 @@ export function setupWebSocket(io: SocketIOServer, bridgeClient: BridgeClient) {
   });
 }
 
+// WeChat exports often contain "[动画表情]" as a placeholder for sticker messages.
+// These carry no conversational signal and waste context budget.
+const WECHAT_NOISE = /^\[动画表情\]\s*$/;
+
+function isNoiseMessage(content: string): boolean {
+  return WECHAT_NOISE.test(content);
+}
+
 function normalizeIncomingMessages(raw: unknown): Array<{ role: string; content: string; timestamp?: number }> {
   if (!Array.isArray(raw)) return [];
 
@@ -301,7 +333,12 @@ function normalizeIncomingMessages(raw: unknown): Array<{ role: string; content:
       const timestamp = typeof record.timestamp === "number" ? record.timestamp : undefined;
       return { role, content, timestamp };
     })
-    .filter((message) => message.content.trim())
+    .filter((message) => {
+      if (!message.content.trim()) return false;
+      // Skip WeChat sticker placeholder — it's pure noise in context
+      if (isNoiseMessage(message.content)) return false;
+      return true;
+    })
     .slice(-80);
 }
 
@@ -604,10 +641,10 @@ interface FallbackReplyContext {
   currentEmotion?: PromptEmotionContext;
   relationshipState?: { stage: string; closeness: number; tension: number };
   userMessage: string;
+  messages?: Array<{ role: string; content: string }>;
 }
 
 function generateFallbackReply(ctx: FallbackReplyContext): string {
-  const name = ctx.personaName || "对方";
   const emotion = ctx.currentEmotion?.primary || "neutral";
 
   // 尽量根据上下文选一个自然但不暴露"我没话说"的回应
@@ -664,10 +701,174 @@ function generateFallbackReply(ctx: FallbackReplyContext): string {
 
   // 用户发了一个问句 → 用"你让我想想"更自然
   if (/[?？]/.test(ctx.userMessage)) {
-    const questionCandidates = ["你让我想想...", "等一下", "嗯...", ...options];
-    const pick = questionCandidates[Math.floor(Math.random() * Math.min(3, questionCandidates.length))];
-    return pick;
+    const questionCandidates = ["等下呢", "嗯？", "咋了呀", ...options];
+    return pickNonRepeatingVariant(questionCandidates, ctx.messages);
   }
 
-  return options[Math.floor(Math.random() * options.length)];
+  return pickNonRepeatingVariant(options, ctx.messages);
+}
+
+function finalizeAssistantReply(args: {
+  raw: string;
+  emitted?: string;
+  messages: Array<{ role: string; content: string }>;
+  currentEmotion?: PromptEmotionContext;
+  relationshipState?: { stage: string; closeness: number; tension: number };
+  userMessage: string;
+}): string {
+  const cleaned = cleanLeakyPreface(args.raw);
+  if (!cleaned.trim()) {
+    return "";
+  }
+
+  const deduped = avoidRepetitiveReply(cleaned, args.messages);
+  if (deduped.trim()) {
+    return deduped.trim();
+  }
+
+  return generateFallbackReply({
+    currentEmotion: args.currentEmotion,
+    relationshipState: args.relationshipState,
+    userMessage: args.userMessage,
+    messages: args.messages,
+  });
+}
+
+function cleanLeakyPreface(text: string): string {
+  let value = text.replace(/\r/g, "").trimStart();
+  if (!value) return value;
+
+  const hardPrefixes = [
+    "用户问",
+    "根据角色设定",
+    "对方现在",
+    "关系状态",
+    "我应该",
+    "应该简短自然地回应",
+    "可以带点",
+    "符合短句风格",
+    "我会",
+    "我应该简短",
+  ];
+
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const prefix of hardPrefixes) {
+      if (!value.startsWith(prefix)) continue;
+      const splitIndex = findLikelyReplyStart(value);
+      if (splitIndex > 0 && splitIndex < value.length) {
+        value = value.slice(splitIndex).trimStart();
+        changed = true;
+      }
+    }
+  }
+
+  value = value.replace(/^(?:好的|好(?:的)?，?)?(?:那|那就)?(?:我)?(?:应该|可以)(?:[^。！？\n]{0,40})[。！？]\s*/u, "");
+  return value.trim();
+}
+
+function findLikelyReplyStart(text: string): number {
+  const candidates = [
+    "在呢",
+    "在呀",
+    "在吗",
+    "嗯？",
+    "嗯",
+    "咋了",
+    "怎么了",
+    "干嘛呢",
+    "你说",
+    "我在",
+    "然后呢",
+  ];
+
+  let best = -1;
+  for (const candidate of candidates) {
+    const idx = text.indexOf(candidate, 1);
+    if (idx > 0 && (best === -1 || idx < best)) {
+      best = idx;
+    }
+  }
+
+  if (best !== -1) return best;
+
+  const punctuationMatch = text.match(/[。！？\n]\s*(在呢|在呀|嗯？|嗯|咋了|怎么了|你说|我在)/u);
+  if (punctuationMatch?.index != null) {
+    return punctuationMatch.index + 1;
+  }
+
+  return -1;
+}
+
+function avoidRepetitiveReply(
+  reply: string,
+  messages: Array<{ role: string; content: string }>,
+): string {
+  const normalizedReply = normalizeForRepeatCheck(reply);
+  if (!normalizedReply) return reply.trim();
+
+  const recentAssistantReplies = messages
+    .filter((message) => message.role === "assistant")
+    .slice(-6)
+    .map((message) => message.content)
+    .filter(Boolean);
+
+  const duplicated = recentAssistantReplies.some((message) => {
+    const normalized = normalizeForRepeatCheck(message);
+    // exact match OR both are pure noise placeholders
+    return normalized === normalizedReply ||
+      (/^\[动画表情\]$/.test(normalizedReply) && /^\[动画表情\]$/.test(normalized));
+  });
+  if (!duplicated) return reply.trim();
+
+  const variant = chooseVariantForReply(reply, recentAssistantReplies);
+  return variant || reply.trim();
+}
+
+function chooseVariantForReply(reply: string, recentAssistantReplies: string[]): string | null {
+  const normalized = normalizeForRepeatCheck(reply);
+
+  const variantGroups: Array<{ match: RegExp; variants: string[] }> = [
+    { match: /^在呢怎么了呀?$/, variants: ["在呢，咋了呀？", "在呢，怎么啦？", "在呀，怎么了？"] },
+    { match: /^在呢怎么了[？?]?$/, variants: ["在呢，咋了？", "在呀，什么事？", "我在呢，怎么了？"] },
+    { match: /^嗯嗯$/, variants: ["嗯", "嗯？", "在呢"] },
+    { match: /^你说$/, variants: ["你说呀", "说吧", "怎么了"] },
+    { match: /^我在听$/, variants: ["你说呀", "嗯，你说", "说吧"] },
+    { match: /^然后呢$/, variants: ["然后呀？", "然后呢？", "后面呢"] },
+  ];
+
+  for (const group of variantGroups) {
+    if (!group.match.test(normalized)) continue;
+    const picked = pickNonRepeatingVariant(group.variants, recentAssistantReplies.map((content) => ({ role: "assistant", content })));
+    return picked;
+  }
+
+  return null;
+}
+
+function pickNonRepeatingVariant(
+  variants: string[],
+  messages?: Array<{ role: string; content: string }>,
+): string {
+  const recent = (messages || [])
+    .filter((message) => message.role === "assistant")
+    .slice(-8)
+    .map((message) => normalizeForRepeatCheck(message.content));
+
+  for (const variant of variants) {
+    if (!recent.includes(normalizeForRepeatCheck(variant))) {
+      return variant;
+    }
+  }
+
+  return variants[0];
+}
+
+function normalizeForRepeatCheck(text: string): string {
+  return String(text || "")
+    .replace(/\s+/g, "")
+    .replace(/[，,。！？!?~～…]/g, "")
+    .trim()
+    .toLowerCase();
 }

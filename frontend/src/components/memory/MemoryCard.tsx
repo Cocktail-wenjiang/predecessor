@@ -15,6 +15,12 @@ const typeLabels: Record<string, string> = {
   relationship_state: "关系状态",
 };
 
+const subjectLabels: Record<string, string> = {
+  user: "关于你",
+  persona: "关于ta",
+  shared: "关于你们",
+};
+
 function getPreview(memory: Memory): string {
   if (memory.type === "chat_conversation") {
     try {
@@ -39,6 +45,7 @@ interface MemoryCardProps {
 
 export function MemoryCard({ memory, showCheckbox, checked, onToggle }: MemoryCardProps) {
   const preview = getPreview(memory);
+  const subject = (memory.metadata as any)?.subject as string | undefined;
 
   return (
     <div className="rounded-xl bg-white/60 px-3 py-2 text-xs">
@@ -63,6 +70,11 @@ export function MemoryCard({ memory, showCheckbox, checked, onToggle }: MemoryCa
       </div>
       <div className="mt-1.5 flex items-center gap-2 text-[10px] text-[var(--text-faint)]">
         <span>{typeLabels[memory.type] || memory.type}</span>
+        {subject ? (
+          <span className="rounded-full bg-[var(--accent)]/10 px-1.5 py-px text-[var(--accent)]">
+            {subjectLabels[subject] || subject}
+          </span>
+        ) : null}
         {memory.emotionalTag ? (
           <span className="inline-flex items-center gap-0.5">
             <Heart className="h-2 w-2" />

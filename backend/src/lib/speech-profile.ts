@@ -39,7 +39,7 @@ const STOP_WORDS = new Set([
 // 噪音词（WeChat 导出数据中的系统消息/格式残留）
 const NOISE_WORDS = new Set([
   "glory", "silk", "sst", "sil", "ilk", "glo", "lor", "ory", "glor", "lory",
-  "引用", "表情包", "表情", "撤回了一条", "条消息", "了一条", "撤回了一",
+  "引用", "表情包", "撤回了一条", "条消息", "了一条", "撤回了一",
   "回了一条", "语音消息", "转文字失", "文字失败", "解码失败", "链接",
   "jpg", "png", "image", "images", "jpeg", "http", "https",
 ]);
@@ -267,6 +267,8 @@ function extractTopEmojis(contents: string[]): string[] {
     const matches = text.match(bracketEmoji);
     if (matches) {
       for (const m of matches) {
+        // Skip noise placeholder: [动画表情] is a WeChat sticker stub, not a real emoji
+        if (m === "[动画表情]") continue;
         emojiFreq.set(m, (emojiFreq.get(m) || 0) + 1);
       }
     }

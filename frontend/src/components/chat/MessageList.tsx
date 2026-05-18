@@ -33,7 +33,7 @@ export function MessageList() {
               {/* Content blocks (tool calls, thinking) */}
               {currentBlocks
                 .filter((b) => b.type === "tool_use")
-                .map((block, i) => (
+                .map((block) => (
                   <ToolUseBlock key={block.id} block={block} />
                 ))}
 

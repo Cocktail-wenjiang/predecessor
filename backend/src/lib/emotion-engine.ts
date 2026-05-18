@@ -44,8 +44,8 @@ const EMOTION_MIN_PERSISTENCE: Record<string, number> = {
   neutral: 0,
 };
 
-// 情绪切换门槛：要改变 primary emotion，需要超过当前强度
-const EMOTION_SWITCH_THRESHOLD = 0.6; // 新情绪分数需要 >= 当前分数 * 0.6 才能切换
+// 情绪切换门槛：新情绪要明显领先当前情绪，才允许切换
+const EMOTION_SWITCH_THRESHOLD = 1.18;
 
 // 累积权重表：被关心时的正向偏移（慢恢复）
 const CARE_RECEIVED_WEIGHTS: Record<string, Record<string, number>> = {
@@ -67,13 +67,17 @@ const MOOD_TTL_SECONDS = 86400;
 const MIN_INTENSITY = 5;
 
 const MOOD_COPY: Record<string, string> = {
-  happy: "心情不错，话里带着高兴",
-  sad: "情绪有点沉，不是特别有劲",
-  angry: "心里有点烦，不想多解释",
-  fear: "有点不安，说话会谨慎一点",
-  disgust: "有点想拉开距离，不想费劲",
+  happy:    "心情不错，话里带着高兴",
+  sad:      "情绪有点沉，不是特别有劲",
+  angry:    "心里有点烦，不想多解释",
+  fear:     "有点不安，说话会谨慎一点",
+  disgust:  "有点想拉开距离，不想费劲",
   surprise: "有些意外，被什么触到了",
-  loving: "心里有点软，想靠近对方",
+  loving:   "心里有点软，想靠近对方",
+  jealous:  "心里有点不是滋味，但不想直说",
+  bored:    "有点无聊，话变少了",
+  content:  "状态挺好的，没什么特别的事",
+  guilty:   "心里有点亏，不太好意思",
 };
 
 const MOOD_GUIDANCE: Record<string, string> = {
@@ -84,6 +88,11 @@ const MOOD_GUIDANCE: Record<string, string> = {
   disgust: "你有点不想聊这个，回复简短一点就行，不用热情。",
   surprise: "你有点意外，情绪会被新鲜感带着走一点。",
   loving: "你心里有点软，回复可以暖一点，自然就好。",
+  jealous: "你心里有点酸，但别直接发作，带点试探或调侃的语气就好。",
+  bored: "你有点提不起劲，回复可以随意短一点，偶尔抛个小话题看对方接不接。",
+  content: "你状态不错，放松自然地聊就行。",
+  guilty: "你心里有点虚，不用急着解释，先接住对方的情绪。",
+  neutral: "正常自然地回复即可。",
 };
 
 // 情绪之间的自然惯性：悲伤后容易疲惫、愤怒后容易低落
@@ -161,7 +170,8 @@ function computeNextState(
   // 3. 被关心 → 慢恢复（不是立刻开心，只是开始变好）
   if (isBeingCared) {
     const careWeights = CARE_RECEIVED_WEIGHTS[current.primary] || CARE_RECEIVED_WEIGHTS.low_mood;
-    const careStrength = 0.3 + Math.random() * 0.4; // 0.3~0.7，不会太剧烈
+    // Reduce randomness so mood transitions feel like a person, not a dice roll.
+    const careStrength = 0.5;
     for (const [emotion, val] of Object.entries(careWeights)) {
       weights[emotion] = (weights[emotion] || 0) + val * careStrength;
     }
@@ -171,7 +181,7 @@ function computeNextState(
   // 4. 被伤害 → 负向累积
   if (isBeingHurt) {
     const hurtWeights = HURT_WEIGHTS[current.primary] || HURT_WEIGHTS.neutral;
-    const hurtStrength = 0.5 + Math.random() * 0.5;
+    const hurtStrength = 0.75;
     for (const [emotion, val] of Object.entries(hurtWeights)) {
       weights[emotion] = (weights[emotion] || 0) + val * hurtStrength;
     }
@@ -193,25 +203,22 @@ function computeNextState(
   }
 
   // 7. 自然衰减（但比之前更慢，因为情绪有惯性）
-  const decayBase = 3 + Math.random() * 5;
+  const decayBase = 4;
   weights[current.primary] = (weights[current.primary] || 0) - decayBase;
 
-  // 8. 随机性：10% 概率出现意料之外的情绪波动
-  if (Math.random() < 0.1) {
-    const surpriseEmotions = ["surprise", "sad", "angry"];
-    const randomEmotion = surpriseEmotions[Math.floor(Math.random() * surpriseEmotions.length)];
-    weights[randomEmotion] = (weights[randomEmotion] || 0) + 15 + Math.random() * 10;
-  }
-
-  // 9. 计算新 primary
+  // 8. 计算新 primary
   const entries = Object.entries(weights).sort((a, b) => b[1] - a[1]);
   const newPrimary = entries[0]?.[0] || current.primary;
   const newSecondary = entries[1]?.[0] || current.secondary;
 
+  const currentScore = weights[current.primary] || 0;
+  const nextScore = weights[newPrimary] || 0;
+  const hasSwitchLead = nextScore >= Math.max(currentScore * EMOTION_SWITCH_THRESHOLD, currentScore + 8);
+
   // 情绪切换门槛：如果还没到最小持续时间，当前情绪不会立刻被覆盖
   let finalPrimary = newPrimary;
   let persistenceReset = 0;
-  if (!canSwitch && newPrimary !== current.primary) {
+  if (newPrimary !== current.primary && (!canSwitch || !hasSwitchLead)) {
     finalPrimary = current.primary;
     persistenceReset = current.moodPersistence + 1;
   } else if (newPrimary !== current.primary) {

@@ -3,10 +3,8 @@
 import { useState } from "react";
 import { ChevronDown, ChevronRight, FileText } from "lucide-react";
 
-export function ToolResultBlock({ toolUseId, output, isError }: { toolUseId: string; output: string; isError: boolean }) {
+export function ToolResultBlock({ output, isError }: { toolUseId: string; output: string; isError: boolean }) {
   const [expanded, setExpanded] = useState(false);
-
-  const preview = output.length > 500 ? output.slice(0, 500) + "\n... (展开查看完整输出)" : output;
 
   return (
     <div className={`my-2 rounded-2xl ${isError ? "bg-red-50" : "bg-green-50"}`}>

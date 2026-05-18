@@ -110,7 +110,13 @@ function extractSpeechPattern(
   // 检测表情使用
   const emoji = normalized.match(/\[[一-鿿\w·]{1,6}\]/g);
   if (emoji && emoji.length > 0) {
-    features.push(`使用表情: ${[...new Set(emoji)].slice(0, 3).join(" ")}`);
+    // Only record bracket-emoji that are real emotional emoji, not actions/placeholders
+    const emotionalEmoji = emoji.filter((e) =>
+      /^\[(微笑|撇嘴|色|发呆|得意|流泪|害羞|闭嘴|睡|大哭|尴尬|发怒|调皮|呲牙|惊讶|难过|开心|酷|冷汗|抓狂|吐|偷笑|可爱|白眼|傲慢|饥饿|困|惊恐|流汗|憨笑|奋斗|咒骂|疑问|嘘|晕|折磨|衰|骷髅|再见|擦汗|抠鼻|鼓掌|坏笑|哈欠|鄙视|委屈|快哭了|阴险|吓|可怜|爱心|心碎|玫瑰|凋谢|蛋糕|闪电|炸弹|拥抱|礼物)\]/,
+    );
+    if (emotionalEmoji.length > 0) {
+      features.push(`使用表情: ${[...new Set(emotionalEmoji)].slice(0, 3).join(" ")}`);
+    }
   }
 
   // 检测省略号使用

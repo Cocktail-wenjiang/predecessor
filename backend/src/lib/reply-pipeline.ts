@@ -1,5 +1,5 @@
 import { deriveRelationshipState } from "./relationship-state";
-import { updateDynamicEmotion } from "./emotion-engine";
+import { buildMoodPromptText, updateDynamicEmotion } from "./emotion-engine";
 import { recallMemories } from "./memory-recall";
 import { getRecentMemories } from "../services/memory-service";
 import { buildSystemPrompt, type SystemPromptContext, type PromptEmotionContext } from "./system-prompt";
@@ -55,7 +55,10 @@ export async function runReplyPipeline(ctx: ReplyPipelineContext): Promise<Reply
   });
 
   // Step 2: 情绪系统
-  const currentEmotion = detectEmotion(ctx.recentMessages);
+  const currentEmotion = detectEmotion(ctx.recentMessages, {
+    previousCloseness: relationshipState.closeness,
+    previousTension: relationshipState.tension,
+  });
   const aiEmotion = detectAIEmotion(ctx.recentMessages);
 
   const dynamicMoodRaw = await updateDynamicEmotion({
@@ -74,6 +77,7 @@ export async function runReplyPipeline(ctx: ReplyPipelineContext): Promise<Reply
     scores: {},
     guidance: "",
   };
+  const dynamicMoodText = buildMoodPromptText(dynamicMoodRaw);
 
   // Step 3: 记忆检索
   const lastMsgContent = ctx.recentMessages[ctx.recentMessages.length - 1]?.content || ctx.userMessage;
@@ -86,6 +90,12 @@ export async function runReplyPipeline(ctx: ReplyPipelineContext): Promise<Reply
     personaName: ctx.personaName || undefined,
     personaCorePrompt: ctx.personaCorePrompt || null,
     relationshipState,
+    currentEmotion,
+    dynamicMoodText,
+    recalledMemories: {
+      shortTerm: recalled.shortTerm.map((m) => ({ summary: m.summary, content: m.content })),
+      longTerm: recalled.longTerm.map((m) => ({ summary: m.summary, content: m.content })),
+    },
     recentMessages: ctx.recentMessages,
   });
 

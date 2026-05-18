@@ -15,7 +15,6 @@ const STAGE_LABELS: Record<string, string> = {
 };
 
 export function ChatHeader() {
-  const bridge = useAppStore((state) => state.bridge);
   const liveRelationship = useAppStore((state) => state.liveRelationship);
 
   const title = "你记忆深处的ta";

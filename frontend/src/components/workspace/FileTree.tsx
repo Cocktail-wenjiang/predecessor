@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { Folder, File, ChevronRight, ChevronDown, FolderOpen } from "lucide-react";
+import { Folder, File } from "lucide-react";
 import { useAppStore, FileEntry } from "@/store";
 
 export function FileTree() {

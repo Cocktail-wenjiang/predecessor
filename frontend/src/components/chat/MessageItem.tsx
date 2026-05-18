@@ -1,7 +1,8 @@
 "use client";
 
 import { Bot } from "lucide-react";
-import { useAppStore, ChatMessage } from "@/store";
+import { useAppStore, type ChatMessage } from "@/store";
+import { renderBracketEmoji } from "@/lib/wechat-emoji";
 
 function useAssistantLabel(): string {
   const personas = useAppStore((state) => state.personas);
@@ -32,7 +33,13 @@ export function MessageItem({ message }: { message: ChatMessage }) {
       <div className="flex justify-end">
         <div className="max-w-[78%] rounded-[26px] bg-[linear-gradient(180deg,#ff98b8,#ff6a9e)] px-4 py-3 text-white shadow-sm">
           <div className="mb-1 text-[11px] uppercase tracking-[0.18em] text-pink-50/80">you</div>
-          <div className="whitespace-pre-wrap text-sm leading-7">{message.content}</div>
+          {message.mediaType === "emoji" && message.mediaUrl ? (
+            <img src={message.mediaUrl} alt="sticker" className="max-w-[180px] rounded-lg" />
+          ) : (
+            <div className="whitespace-pre-wrap text-sm leading-7">
+              {renderBracketEmoji(message.content)}
+            </div>
+          )}
           <div className="mt-2 text-[11px] text-pink-50/80">
             {new Date(message.timestamp).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" })}
           </div>
@@ -48,7 +55,13 @@ export function MessageItem({ message }: { message: ChatMessage }) {
           <Bot className="h-3.5 w-3.5" />
           <span>{assistantLabel}</span>
         </div>
-        <div className="whitespace-pre-wrap text-sm leading-7 text-[var(--text)]">{message.content}</div>
+        {message.mediaType === "emoji" && message.mediaUrl ? (
+          <img src={message.mediaUrl} alt="sticker" className="max-w-[180px] rounded-lg" />
+        ) : (
+          <div className="whitespace-pre-wrap text-sm leading-7 text-[var(--text)]">
+            {renderBracketEmoji(message.content)}
+          </div>
+        )}
         <div className="mt-2 text-[11px] text-[var(--text-faint)]">
           {new Date(message.timestamp).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" })}
         </div>

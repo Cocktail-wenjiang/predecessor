@@ -7,13 +7,17 @@ export interface EmotionDetectionContext {
 }
 
 const EMOTION_PATTERNS: Record<string, RegExp[]> = {
-  happy: [/开心|高兴|快乐|幸福|哈哈|喜欢|好耶|太好了|nice|great|love|wonderful/iu],
-  sad: [/难过|伤心|失落|委屈|想你|哭|sad|miss|lonely|upset/iu],
-  angry: [/生气|火大|讨厌|烦死|别烦|angry|mad|hate|furious/iu],
-  fear: [/担心|焦虑|紧张|不安|害怕|worried|anxious|nervous|afraid/iu],
-  disgust: [/恶心|厌恶|反感|无语|尴尬|gross|eww|awkward|yuck/iu],
-  surprise: [/惊讶|震惊|意外|天哪|居然|真的假的|wow|shocked|amazing/iu],
-  loving: [/想你|爱你|抱抱|亲亲|晚安宝贝|舍不得/iu],
+  happy:    [/开心|高兴|快乐|幸福|哈哈|喜欢|好耶|太好了|nice|great|love|wonderful|不错|挺好|有意思/iu],
+  sad:      [/难过|伤心|失落|委屈|想你|哭|sad|miss|lonely|upset|唉|难受|心疼|遗憾/iu],
+  angry:    [/生气|火大|讨厌|烦死|别烦|angry|mad|hate|furious|烦人|受不了|真服了/iu],
+  fear:     [/担心|焦虑|紧张|不安|害怕|worried|anxious|nervous|afraid|有点怕|慌|怎么办/iu],
+  disgust:  [/恶心|厌恶|反感|无语|尴尬|gross|eww|awkward|yuck|啧|无语了|服了|算了吧/iu],
+  surprise: [/惊讶|震惊|意外|天哪|居然|真的假的|wow|shocked|amazing|不会吧|真的吗|卧槽/iu],
+  loving:   [/想你|爱你|抱抱|亲亲|晚安|宝贝|舍不得|陪你|一直在|没事的|有我呢|乖/iu],
+  jealous:  [/吃醋|嫉妒|酸了|又和谁|别的男生|别的女生|前任|以前|你们以前|你和谁/iu],
+  bored:    [/无聊|没事干|好闲|不知道干嘛|随便|都行|没意思|无趣/iu],
+  content:  [/舒服|满足|惬意|美滋滋|还行|可以了|够了|挺好|不错/iu],
+  guilty:   [/对不起|抱歉|抱歉啊|我错了|是我的错|不该|没想到|忘了|忽略了/iu],
 };
 
 const EMOTION_GUIDANCE: Record<string, string> = {
@@ -24,17 +28,25 @@ const EMOTION_GUIDANCE: Record<string, string> = {
   disgust: "少追问，少热情，保持适度距离和简洁回应。",
   surprise: "顺着对方的惊讶或好奇回应，别一下子把情绪压平。",
   loving: "可以亲近一点，但亲密度不要超过已有关系线索。",
+  jealous: "不要直接质问，可以带点醋意但别闹僵，用调侃或轻微冷淡的方式回应。",
+  bored: "不用特别哄，自然一点就行，偶尔抛个小话题看看对方接不接。",
+  content: "比较放松的状态，回复可以随意但保持一点温度。",
+  guilty: "不用急着辩解，先承接对方的情绪，诚恳但不要过度道歉。",
   neutral: "正常自然地回复即可。",
 };
 
 const AI_EMOTION_PATTERNS: Record<string, RegExp[]> = {
-  happy: [/开心|高兴|快乐|幸福|哈哈|喜欢|好耶|太好了|nice|great|love|wonderful|嘻嘻|真好|真棒|好呀|好哦|不错嘛|开心就好|笑死|可以可以|妙啊/iu],
-  sad: [/难过|伤心|失落|委屈|想你|哭|sad|miss|lonely|upset|唉|哎|叹气|遗憾|可惜|心疼|心里不太好|有点难过|有些难过|伤感|感慨/iu],
-  angry: [/生气|火大|讨厌|烦死|别烦|angry|mad|hate|furious|真是的|真是够了|受不了|无语/iu],
-  fear: [/担心|焦虑|紧张|不安|害怕|worried|anxious|nervous|afraid|不太确定|没把握|有点怕/iu],
-  disgust: [/恶心|厌恶|反感|无语|尴尬|gross|eww|awkward|yuck|啧|不太想|算了吧|随便你|emmm|emm/iu],
-  surprise: [/惊讶|震惊|意外|天哪|居然|真的假的|wow|shocked|amazing|哦\?|是吗|真的吗|没想到|居然会|难以置信|还有这种事/iu],
-  loving: [/想你|爱你|抱抱|亲亲|晚安|宝贝|舍不得|陪你|一直在|没事的|有我呢|乖|听话|放心吧|想你了|抱抱你|摸摸头|在呢|乖乖/iu],
+  happy:    [/开心|高兴|快乐|幸福|哈哈|喜欢|好耶|太好了|nice|great|love|wonderful|嘻嘻|真好|真棒|好呀|好哦|不错嘛|开心就好|笑死|可以可以|妙啊/iu],
+  sad:      [/难过|伤心|失落|委屈|想你|哭|sad|miss|lonely|upset|唉|哎|叹气|遗憾|可惜|心疼|心里不太好|有点难过|有些难过|伤感|感慨/iu],
+  angry:    [/生气|火大|讨厌|烦死|别烦|angry|mad|hate|furious|真是的|真是够了|受不了|无语/iu],
+  fear:     [/担心|焦虑|紧张|不安|害怕|worried|anxious|nervous|afraid|不太确定|没把握|有点怕/iu],
+  disgust:  [/恶心|厌恶|反感|无语|尴尬|gross|eww|awkward|yuck|啧|不太想|算了吧|随便你|emmm|emm/iu],
+  surprise: [/惊讶|震惊|意外|天哪|居然|真的假的|wow|shocked|amazing|哦\?|是吗|真的吗|没想到|居然会|难以置信|还有这种事|卧槽/iu],
+  loving:   [/想你|爱你|抱抱|亲亲|晚安|宝贝|舍不得|陪你|一直在|没事的|有我呢|乖|听话|放心吧|想你了|抱抱你|摸摸头|在呢|乖乖/iu],
+  jealous:  [/吃醋|嫉妒|酸了|醋坛子|你和谁|和谁一起|别跟别人/iu],
+  bored:    [/无聊|没事干|好闲|不知道干嘛|随便|都行|没意思|无趣|没劲/iu],
+  content:  [/舒服|满足|惬意|美滋滋|还行|可以了|够了|挺好|不错|凑合/iu],
+  guilty:   [/对不起|抱歉|抱歉啊|我错了|是我的错|不该|没想到|忘了|忽略了|不好意思/iu],
 };
 
 const BASELINE_BIAS: Record<string, Record<string, number>> = {

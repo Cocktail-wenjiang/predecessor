@@ -55,6 +55,8 @@ export interface ChatMessage {
   contentBlocks?: ContentBlock[];
   timestamp: number;
   status?: string;
+  mediaUrl?: string | null;
+  mediaType?: string | null;
 }
 
 export interface Memory {

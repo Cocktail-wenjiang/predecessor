@@ -261,7 +261,7 @@ export function createChatRouter(bridgeClient: BridgeClient) {
         role: message.role,
         content: message.content,
       })),
-      system: buildSystemPrompt({
+      system: await buildSystemPrompt({
         userId: chat.userId,
         personaId: fallbackPersona?.id || undefined,
         personaName: fallbackPersona?.name || undefined,

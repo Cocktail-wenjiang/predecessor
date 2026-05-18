@@ -35,7 +35,8 @@ export function ChatPanel() {
       model: selectedModel || bridge.model,
       messages: [...messages, userMsg].map((m) => ({
         role: m.role,
-        content: m.content
+        content: m.content,
+        timestamp: m.timestamp,
       })),
       max_tokens: 4096,
       temperature: 0.6

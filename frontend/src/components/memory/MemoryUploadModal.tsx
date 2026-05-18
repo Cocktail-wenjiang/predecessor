@@ -2,7 +2,7 @@
 
 import { useState, useRef } from "react";
 import { X, Upload, Folder, FileText, Image, Table2, CheckCircle2 } from "lucide-react";
-import { useAppStore } from "@/store";
+import { useAppStore, type Memory } from "@/store";
 
 interface FolderFile {
   file: File;
@@ -120,11 +120,11 @@ export function MemoryUploadModal() {
         setProgressLabel(`正在上传 ${folderFiles.length} 个文件... (${pct}%)`);
       });
 
-      const results = (data as any)?.imported || [];
+      const results = (data as { imported?: unknown[] })?.imported || [];
       setImportedCount(folderFiles.length);
 
       const totalMemories = results.reduce(
-        (sum: number, r: { memoryIds?: string[] }) => sum + (r.memoryIds?.length || 0), 0
+        (sum: number, r) => sum + ((r as { memoryIds?: string[] }).memoryIds?.length || 0), 0
       );
 
       setProgress(100);
@@ -132,7 +132,7 @@ export function MemoryUploadModal() {
 
       const { api } = await import("@/lib/api");
       const memoriesData = (await api.getMemories()) as { memories: unknown[] };
-      useAppStore.getState().setMemories(memoriesData.memories as any || []);
+      useAppStore.getState().setMemories((memoriesData.memories as Memory[]) || []);
 
       setResult(
         `成功导入 ${folderName || folderFiles.length + " 个文件"}，共创建 ${totalMemories} 条记忆。AI 已自动读取所有新记忆。`

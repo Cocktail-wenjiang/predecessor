@@ -1,6 +1,6 @@
 // REST API 辅助函数
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL?.trim() || "";
+const API_URL = process.env.NEXT_PUBLIC_API_URL?.trim() || "http://127.0.0.1:3001";
 
 async function request<T>(route: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API_URL}${route}`, {
@@ -33,7 +33,8 @@ export const api = {
     request("/api/persona", { method: "POST", body: JSON.stringify(data) }),
 
   // Memory
-  getMemories: () => request("/api/memory"),
+  getMemories: (limit = 200, offset = 0) =>
+    request(`/api/memory?limit=${limit}&offset=${offset}`),
   getMemorySummary: () => request("/api/memory/summary"),
   createMemory: (data: Record<string, unknown>) =>
     request("/api/memory", { method: "POST", body: JSON.stringify(data) }),
@@ -64,7 +65,7 @@ export const api = {
       const text = await r.text();
       if (!r.ok) {
         let message = text;
-        try { message = JSON.parse(text).error || text; } catch {}
+        try { message = JSON.parse(text).error || text; } catch { /* keep raw text */ }
         throw new Error(message);
       }
       return JSON.parse(text);
