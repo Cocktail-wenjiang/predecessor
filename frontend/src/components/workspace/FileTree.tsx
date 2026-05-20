@@ -37,7 +37,7 @@ export function FileTree() {
           <button
             key={entry.path}
             onClick={() => handleFileClick(entry)}
-            className="flex w-full items-center gap-1.5 rounded-lg px-2 py-1 text-xs text-[var(--text-soft)] hover:bg-white/50 text-left"
+            className="flex w-full items-center gap-1.5 rounded-lg px-2 py-1 text-xs text-[var(--text-soft)] hover:bg-[var(--surface-hover)] text-left"
           >
             {entry.kind === "directory" ? (
               <>

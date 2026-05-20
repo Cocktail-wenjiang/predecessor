@@ -28,7 +28,7 @@ export function ToolUseBlock({ block }: { block: ContentBlock }) {
         {statusIcon}
       </button>
       {expanded ? (
-        <div className="border-t border-white/50 px-3 py-2">
+        <div className="border-t border-[var(--border-subtle)] px-3 py-2">
           <div className="text-[11px] text-[var(--text-faint)] uppercase tracking-wide mb-1">参数</div>
           <pre className="whitespace-pre-wrap text-xs text-[var(--text-soft)] max-h-40 overflow-auto">
             {JSON.stringify(block.input, null, 2)}

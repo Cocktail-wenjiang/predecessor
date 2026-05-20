@@ -7,7 +7,7 @@ export function ToolResultBlock({ output, isError }: { toolUseId: string; output
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <div className={`my-2 rounded-2xl ${isError ? "bg-red-50" : "bg-green-50"}`}>
+    <div className={`my-2 rounded-2xl ${isError ? "bg-[var(--error-bg)]" : "bg-[var(--success-bg)]"}`}>
       <button
         onClick={() => setExpanded(!expanded)}
         className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-[var(--text-soft)]"
@@ -18,8 +18,8 @@ export function ToolResultBlock({ output, isError }: { toolUseId: string; output
         {isError ? <span className="text-red-500 ml-1">(错误)</span> : null}
       </button>
       {expanded ? (
-        <div className="border-t border-white/50 px-3 py-2">
-          <pre className={`whitespace-pre-wrap text-xs max-h-52 overflow-auto ${isError ? "text-red-700" : "text-green-800"}`}>
+        <div className="border-t border-[var(--border-subtle)] px-3 py-2">
+          <pre className={`whitespace-pre-wrap text-xs max-h-52 overflow-auto ${isError ? "text-[var(--error-text)]" : "text-[var(--success-text)]"}`}>
             {output}
           </pre>
         </div>

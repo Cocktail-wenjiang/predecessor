@@ -48,7 +48,7 @@ export function MemoryCard({ memory, showCheckbox, checked, onToggle }: MemoryCa
   const subject = (memory.metadata as any)?.subject as string | undefined;
 
   return (
-    <div className="rounded-xl bg-white/60 px-3 py-2 text-xs">
+    <div className="rounded-xl bg-[var(--surface-faint)] px-3 py-2 text-xs">
       <div className="flex items-start justify-between gap-2">
         {showCheckbox ? (
           <button onClick={onToggle} className="mt-0.5 shrink-0">

@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { Sparkles } from "lucide-react";
-import { useAppStore } from "@/store";
+import { useAppStore, type Persona, type Memory } from "@/store";
 import { ChatPanel } from "@/components/chat/ChatPanel";
 import { EmotionPanel } from "@/components/emotion/EmotionPanel";
 import { MemoryPanel } from "@/components/memory/MemoryPanel";
@@ -25,7 +25,7 @@ export function DesktopShell() {
         api.getModels().catch(() => null),
         api.getWorkspaces().catch(() => null),
         api.getPersonas().catch(() => null),
-        api.getMemories().catch(() => null),
+        api.getMemories(50, 0).catch(() => null),
       ]);
 
       if (providerData) {
@@ -42,26 +42,26 @@ export function DesktopShell() {
         useAppStore.getState().setWorkspaceId(workspaces[0].id);
       }
 
-      const personas = (personaData as { personas?: Array<{ id: string; corePrompt?: string | null }> })?.personas || [];
+      const personas = (personaData as { personas?: Array<{ id: string; name?: string; corePrompt?: string | null }> })?.personas || [];
       if (personas.length > 0) {
-        useAppStore.getState().setPersonas(personas as any);
-        const preferredPersona = personas.find((persona) => persona.corePrompt?.trim()) || personas[0];
+        useAppStore.getState().setPersonas(personas.map(p => ({ ...p, name: p.name || p.id })) as Persona[]);
+        const preferredPersona = personas.find((p) => p.corePrompt?.trim()) || personas[0];
         useAppStore.getState().setActivePersonaId(preferredPersona.id);
       }
 
       const memories = (memoryData as { memories?: unknown[] })?.memories || [];
-      useAppStore.getState().setMemories((memories as any) || []);
+      useAppStore.getState().setMemories((memories as Memory[]) || []);
     };
 
     void init();
   }, [connectSocket]);
 
   return (
-    <main className="relative flex h-screen overflow-hidden bg-[linear-gradient(135deg,#fff7fb,#ffe5f0_55%,#ffd6e6)] p-4">
+    <main className="relative flex h-screen overflow-hidden bg-[var(--gradient-main)] p-4">
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute left-[-5%] top-[-10%] h-72 w-72 rounded-full bg-white/45 blur-3xl" />
-        <div className="absolute right-[-3%] top-[8%] h-80 w-80 rounded-full bg-rose-200/50 blur-3xl" />
-        <div className="absolute bottom-[-8%] left-[28%] h-96 w-96 rounded-full bg-pink-100/55 blur-3xl" />
+        <div className="absolute left-[-5%] top-[-10%] h-72 w-72 rounded-full bg-[var(--deco-blob-1)] blur-3xl" />
+        <div className="absolute right-[-3%] top-[8%] h-80 w-80 rounded-full bg-[var(--deco-blob-2)] blur-3xl" />
+        <div className="absolute bottom-[-8%] left-[28%] h-96 w-96 rounded-full bg-[var(--deco-blob-3)] blur-3xl" />
       </div>
 
       {leftSidebarOpen ? (

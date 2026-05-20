@@ -38,16 +38,16 @@ export function ChatHeader() {
           </h2>
           {liveRelationship ? (
             <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-[var(--text-faint)]">
-              <span className="rounded-full bg-white/80 px-2.5 py-1 text-[var(--text-soft)]">
+              <span className="rounded-full bg-[var(--surface-faint)] px-2.5 py-1 text-[var(--text-soft)]">
                 {STAGE_LABELS[liveRelationship.stage] || liveRelationship.stage}
               </span>
-              <span className="rounded-full bg-rose-50 px-2.5 py-1 text-rose-500">
+              <span className="rounded-full bg-[var(--accent-pale)] px-2.5 py-1 text-[var(--accent-strong)]">
                 亲近 {liveRelationship.closeness}
               </span>
-              <span className="rounded-full bg-sky-50 px-2.5 py-1 text-sky-500">
+              <span className="rounded-full bg-[var(--info-bg)] px-2.5 py-1 text-[var(--info-text)]">
                 稳定 {liveRelationship.stability}
               </span>
-              <span className="rounded-full bg-amber-50 px-2.5 py-1 text-amber-600">
+              <span className="rounded-full bg-[var(--warning-bg)] px-2.5 py-1 text-[var(--warning-text)]">
                 张力 {liveRelationship.tension}
               </span>
             </div>

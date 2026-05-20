@@ -213,11 +213,14 @@ interface AppState {
   rightPanelOpen: boolean;
   rightPanelTab: "files" | "editor" | "terminal" | "history";
   memoryUploadOpen: boolean;
+  theme: "light" | "dark";
 
   toggleLeftSidebar: () => void;
   toggleRightPanel: () => void;
   setRightPanelTab: (tab: "files" | "editor" | "terminal" | "history") => void;
   setMemoryUploadOpen: (open: boolean) => void;
+  toggleTheme: () => void;
+  setTheme: (theme: "light" | "dark") => void;
 }
 
 const initialBridge: BridgeState = {
@@ -550,9 +553,12 @@ export const useAppStore = create<AppState>((set, get) => ({
   rightPanelOpen: true,
   rightPanelTab: "files",
   memoryUploadOpen: false,
+  theme: "light",
 
   toggleLeftSidebar: () => set((s) => ({ leftSidebarOpen: !s.leftSidebarOpen })),
   toggleRightPanel: () => set((s) => ({ rightPanelOpen: !s.rightPanelOpen })),
   setRightPanelTab: (tab) => set({ rightPanelTab: tab }),
-  setMemoryUploadOpen: (open) => set({ memoryUploadOpen: open })
+  setMemoryUploadOpen: (open) => set({ memoryUploadOpen: open }),
+  toggleTheme: () => set((s) => ({ theme: s.theme === "dark" ? "light" : "dark" })),
+  setTheme: (theme) => set({ theme })
 }));

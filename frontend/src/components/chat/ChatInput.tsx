@@ -173,7 +173,7 @@ export function ChatInput({ onSend, onCancel, onUploadClick }: ChatInputProps) {
         <textarea
           ref={textareaRef}
           rows={3}
-          className="min-h-[72px] flex-1 rounded-[24px] border border-[var(--line)] bg-white px-4 py-3 text-sm outline-none resize-none focus:ring-2 focus:ring-pink-200"
+          className="min-h-[72px] flex-1 rounded-[24px] border border-[var(--line)] bg-[var(--card)] px-4 py-3 text-sm outline-none resize-none focus:ring-2 focus:ring-pink-200"
           placeholder="输入消息... (Enter 发送, Shift+Enter 换行)"
           onKeyDown={handleKeyDown}
           disabled={isStreaming}
@@ -191,7 +191,7 @@ export function ChatInput({ onSend, onCancel, onUploadClick }: ChatInputProps) {
             <button
               onClick={doSend}
               disabled={!bridgeConnected}
-              className="flex w-[120px] flex-1 items-center justify-center gap-2 rounded-[24px] bg-[linear-gradient(180deg,#ff91b3,#ff5d95)] text-white disabled:opacity-50"
+              className="flex w-[120px] flex-1 items-center justify-center gap-2 rounded-[24px] bg-[var(--gradient-btn)] text-white disabled:opacity-50"
             >
               <Send className="h-4 w-4" />
               发送
@@ -200,7 +200,7 @@ export function ChatInput({ onSend, onCancel, onUploadClick }: ChatInputProps) {
           <div className="flex gap-2">
             <button
               onClick={onUploadClick}
-              className="flex flex-1 items-center justify-center gap-1 rounded-[24px] bg-white/70 px-2 py-2 text-xs text-[var(--text-soft)] hover:bg-white"
+              className="flex flex-1 items-center justify-center gap-1 rounded-[24px] bg-[var(--surface-faint)] px-2 py-2 text-xs text-[var(--text-soft)] hover:bg-[var(--surface)]"
             >
               <Paperclip className="h-3.5 w-3.5" />
               记忆
@@ -208,21 +208,21 @@ export function ChatInput({ onSend, onCancel, onUploadClick }: ChatInputProps) {
             <div className="relative">
               <button
                 onClick={() => setEmojiOpen(!emojiOpen)}
-                className="flex flex-1 items-center justify-center rounded-[24px] bg-white/70 px-2 py-2 text-xs text-[var(--text-soft)] hover:bg-white"
+                className="flex flex-1 items-center justify-center rounded-[24px] bg-[var(--surface-faint)] px-2 py-2 text-xs text-[var(--text-soft)] hover:bg-[var(--surface)]"
               >
                 <Smile className="h-3.5 w-3.5" />
               </button>
               {emojiOpen ? (
-                <div className="absolute bottom-full right-0 mb-2 rounded-2xl bg-white p-3 shadow-lg border border-[var(--line)] w-[320px]">
-                  <div className="flex gap-1 mb-2 pb-2 border-b border-gray-100 overflow-x-auto">
+                <div className="absolute bottom-full right-0 mb-2 rounded-2xl bg-[var(--card)] p-3 shadow-lg border border-[var(--line)] w-[320px]">
+                  <div className="flex gap-1 mb-2 pb-2 border-b border-[var(--border-subtle)] overflow-x-auto">
                     {EMOJI_CATEGORIES.map((cat, idx) => (
                       <button
                         key={cat.label}
                         onClick={() => setEmojiTab(idx)}
                         className={`shrink-0 px-2.5 py-1 rounded-full text-xs whitespace-nowrap transition-colors ${
                           idx === emojiTab
-                            ? "bg-pink-100 text-pink-700 font-medium"
-                            : "text-[var(--text-faint)] hover:bg-gray-50"
+                            ? "bg-[var(--accent-pale)] text-[var(--accent-strong)] font-medium"
+                            : "text-[var(--text-faint)] hover:bg-[var(--surface-hover)]"
                         }`}
                       >
                         {cat.label}
@@ -234,7 +234,7 @@ export function ChatInput({ onSend, onCancel, onUploadClick }: ChatInputProps) {
                       <button
                         key={emoji}
                         onClick={() => insertEmoji(emoji)}
-                        className="flex h-8 w-8 items-center justify-center rounded-lg text-lg hover:bg-gray-100 transition-colors"
+                        className="flex h-8 w-8 items-center justify-center rounded-lg text-lg hover:bg-[var(--surface-hover)] transition-colors"
                       >
                         {emoji}
                       </button>

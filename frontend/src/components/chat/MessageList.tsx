@@ -29,7 +29,7 @@ export function MessageList() {
         {/* 流式消息（当前 assistant 回复中） */}
         {isStreaming ? (
           <div className="flex justify-start">
-            <div className="max-w-[78%] rounded-[26px] bg-white px-4 py-3 shadow-sm">
+            <div className="max-w-[78%] rounded-[26px] bg-[var(--card-strong)] px-4 py-3 shadow-sm">
               {/* Content blocks (tool calls, thinking) */}
               {currentBlocks
                 .filter((b) => b.type === "tool_use")

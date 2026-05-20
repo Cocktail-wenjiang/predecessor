@@ -31,7 +31,7 @@ export function MessageItem({ message }: { message: ChatMessage }) {
   if (isUser) {
     return (
       <div className="flex justify-end">
-        <div className="max-w-[78%] rounded-[26px] bg-[linear-gradient(180deg,#ff98b8,#ff6a9e)] px-4 py-3 text-white shadow-sm">
+        <div className="max-w-[78%] rounded-[26px] bg-[var(--gradient-user-msg)] px-4 py-3 text-white shadow-sm">
           <div className="mb-1 text-[11px] uppercase tracking-[0.18em] text-pink-50/80">you</div>
           {message.mediaType === "emoji" && message.mediaUrl ? (
             <img src={message.mediaUrl} alt="sticker" className="max-w-[180px] rounded-lg" />
@@ -50,11 +50,11 @@ export function MessageItem({ message }: { message: ChatMessage }) {
 
   return (
     <div className="flex justify-start">
-      <div className="max-w-[78%] rounded-[26px] bg-white px-4 py-3 shadow-sm">
-        <div className="mb-1 flex items-center gap-2 text-[11px] text-[var(--text-faint)]">
-          <Bot className="h-3.5 w-3.5" />
-          <span>{assistantLabel}</span>
-        </div>
+      <div className="max-w-[78%] rounded-[26px] bg-[var(--card-strong)] px-4 py-3 shadow-sm">
+          <div className="mb-1 flex items-center gap-2 text-[11px] text-[var(--text-faint)]">
+            <Bot className="h-3.5 w-3.5" />
+            <span>{assistantLabel}</span>
+          </div>
         {message.mediaType === "emoji" && message.mediaUrl ? (
           <img src={message.mediaUrl} alt="sticker" className="max-w-[180px] rounded-lg" />
         ) : (

@@ -25,14 +25,14 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 const CATEGORY_COLORS: Record<string, string> = {
-  profile: "bg-blue-50 text-blue-600",
-  preference: "bg-amber-50 text-amber-600",
-  habit: "bg-green-50 text-green-600",
-  conflict: "bg-red-50 text-red-500",
-  special_date: "bg-pink-50 text-pink-500",
-  relationship: "bg-purple-50 text-purple-500",
-  shared_fact: "bg-sky-50 text-sky-500",
-  emotion_shift: "bg-violet-50 text-violet-500",
+  profile: "bg-[var(--cat-profile)] text-[var(--cat-profile-text)]",
+  preference: "bg-[var(--cat-preference)] text-[var(--cat-preference-text)]",
+  habit: "bg-[var(--cat-habit)] text-[var(--cat-habit-text)]",
+  conflict: "bg-[var(--cat-conflict)] text-[var(--cat-conflict-text)]",
+  special_date: "bg-[var(--cat-special)] text-[var(--cat-special-text)]",
+  relationship: "bg-[var(--cat-relationship)] text-[var(--cat-relationship-text)]",
+  shared_fact: "bg-[var(--cat-shared)] text-[var(--cat-shared-text)]",
+  emotion_shift: "bg-[var(--cat-emotion)] text-[var(--cat-emotion-text)]",
 };
 
 export function MemoryPanel() {
@@ -157,13 +157,13 @@ export function MemoryPanel() {
 
   function renderMemoryGroup(group: CategoryGroup, isLongTerm: boolean) {
     const isCollapsed = collapsed.has(`${isLongTerm ? "lt" : "st"}:${group.category}`);
-    const colorClass = CATEGORY_COLORS[group.category] || "bg-gray-50 text-gray-500";
+    const colorClass = CATEGORY_COLORS[group.category] || "bg-[var(--cat-default)] text-[var(--cat-default-text)]";
 
     return (
-      <div key={group.category} className="rounded-xl overflow-hidden bg-white/30">
+      <div key={group.category} className="rounded-xl overflow-hidden bg-[var(--surface-faint)]">
         <button
           onClick={() => toggleGroup(`${isLongTerm ? "lt" : "st"}:${group.category}`)}
-          className="flex w-full items-center justify-between px-2.5 py-1.5 text-[10px] transition-colors hover:bg-white/40"
+          className="flex w-full items-center justify-between px-2.5 py-1.5 text-[10px] transition-colors hover:bg-[var(--surface-hover)]"
         >
           <span className="flex items-center gap-1.5">
             <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-medium ${colorClass}`}>
@@ -207,7 +207,7 @@ export function MemoryPanel() {
           {showScrollHint ? (
             <button
               onClick={() => scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" })}
-              className="animate-bounce rounded-full p-1 hover:bg-white/50"
+              className="animate-bounce rounded-full p-1 hover:bg-[var(--surface)]"
               title="滚动到底部"
             >
               <ChevronDown className="h-3 w-3 text-[var(--accent)]" />
@@ -215,7 +215,7 @@ export function MemoryPanel() {
           ) : null}
           <button
             onClick={() => setMemoryUploadOpen(true)}
-            className="rounded-full p-1.5 transition hover:bg-white/60"
+            className="rounded-full p-1.5 transition hover:bg-[var(--surface)]"
             title="导入记忆"
           >
             <Upload className="h-3.5 w-3.5 text-[var(--text-faint)]" />
@@ -239,7 +239,7 @@ export function MemoryPanel() {
               <button
                 onClick={handleDeleteSelected}
                 disabled={deleting}
-                className="flex items-center gap-1 rounded-lg bg-red-50 px-2 py-1 text-[10px] text-red-500 transition hover:bg-red-100"
+                className="flex items-center gap-1 rounded-lg bg-[var(--error-bg)] px-2 py-1 text-[10px] text-[var(--error-text)] transition hover:bg-[var(--error-bg)]"
               >
                 <Trash2 className="h-3 w-3" />
                 删除选中
@@ -248,7 +248,7 @@ export function MemoryPanel() {
             <button
               onClick={handleClearAll}
               disabled={deleting}
-              className="flex items-center gap-1 rounded-lg bg-gray-50 px-2 py-1 text-[10px] text-[var(--text-faint)] transition hover:bg-red-50 hover:text-red-400"
+              className="flex items-center gap-1 rounded-lg bg-[var(--surface-faint)] px-2 py-1 text-[10px] text-[var(--text-faint)] transition hover:bg-[var(--error-bg)] hover:text-[var(--error-text)]"
             >
               <Trash2 className="h-3 w-3" />
               清空全部

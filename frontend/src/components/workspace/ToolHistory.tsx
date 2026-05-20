@@ -19,7 +19,7 @@ export function ToolHistory() {
         {executions.map((exe) => (
           <div
             key={exe.id}
-            className="rounded-lg bg-white/50 px-2 py-1.5 text-xs"
+            className="rounded-lg bg-[var(--surface-faint)] px-2 py-1.5 text-xs"
           >
             <div className="flex items-center gap-1.5">
               {exe.status === "completed" ? (

@@ -17,6 +17,149 @@
   --accent-pale: #fff0f5;
   --mint: #8dcfb4;
   --shadow: 0 20px 60px rgba(230, 125, 165, 0.16);
+  /* semantic tokens */
+  --surface: rgba(255, 255, 255, 0.68);
+  --surface-strong: rgba(255, 255, 255, 0.82);
+  --surface-hover: rgba(255, 255, 255, 0.5);
+  --border-subtle: rgba(255, 143, 177, 0.15);
+  --text-on-accent: #ffffff;
+  --gradient-from: #ff91b3;
+  --gradient-to: #ff5d95;
+  --bg-shell: rgba(30, 30, 40, 0.92);
+  --text-shell: #4ade80;
+  --success-bg: #ecfdf5;
+  --success-text: #065f46;
+  --error-bg: #fef2f2;
+  --error-text: #991b1b;
+  --warning-bg: #fffbeb;
+  --warning-text: #92400e;
+  --info-bg: #f0f9ff;
+  --info-text: #1e40af;
+  --surface-faint: rgba(255, 255, 255, 0.32);
+  --gradient-main: linear-gradient(135deg, #fff7fb, #ffe5f0 55%, #ffd6e6);
+  --gradient-user-msg: linear-gradient(180deg, #ff98b8, #ff6a9e);
+  --gradient-btn: linear-gradient(180deg, #ff91b3, #ff5d95);
+  --gradient-progress: linear-gradient(90deg, #ff91b3, #ff5d95, var(--accent));
+  --deco-blob-1: rgba(255, 255, 255, 0.45);
+  --deco-blob-2: rgba(254, 205, 211, 0.5);
+  --deco-blob-3: rgba(255, 228, 236, 0.55);
+  --chip-rose: #fff1f2;
+  --chip-rose-text: #f43f5e;
+  --chip-sky: #f0f9ff;
+  --chip-sky-text: #0ea5e9;
+  --chip-amber: #fffbeb;
+  --chip-amber-text: #d97706;
+}
+
+.dark {
+  --bg-1: #1a0f18;
+  --bg-2: #231420;
+  --bg-3: #2d1a28;
+  --card: rgba(40, 20, 36, 0.78);
+  --card-strong: rgba(48, 24, 44, 0.88);
+  --line: rgba(255, 143, 177, 0.12);
+  --text: #e8d0dd;
+  --text-soft: #c4a0b4;
+  --text-faint: #8a6078;
+  --accent: #ff8fb1;
+  --accent-strong: #ff6aa3;
+  --accent-pale: rgba(255, 143, 177, 0.1);
+  --mint: #6db894;
+  --shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+  --surface: rgba(40, 20, 36, 0.78);
+  --surface-strong: rgba(48, 24, 44, 0.88);
+  --surface-hover: rgba(60, 30, 50, 0.5);
+  --border-subtle: rgba(255, 143, 177, 0.10);
+  --text-on-accent: #ffffff;
+  --gradient-from: #d4687c;
+  --gradient-to: #c44260;
+  --bg-shell: rgba(15, 15, 20, 0.95);
+  --text-shell: #4ade80;
+  --success-bg: rgba(16, 185, 129, 0.12);
+  --success-text: #6ee7b7;
+  --error-bg: rgba(239, 68, 68, 0.12);
+  --error-text: #fca5a5;
+  --warning-bg: rgba(245, 158, 11, 0.12);
+  --warning-text: #fcd34d;
+  --info-bg: rgba(59, 130, 246, 0.12);
+  --info-text: #93c5fd;
+  --surface-faint: rgba(40, 20, 36, 0.45);
+  --gradient-main: linear-gradient(135deg, #1a0f18, #231420 55%, #2d1a28);
+  --gradient-user-msg: linear-gradient(180deg, #d4687c, #c44260);
+  --gradient-btn: linear-gradient(180deg, #d4687c, #c44260);
+  --gradient-progress: linear-gradient(90deg, #d4687c, #c44260, var(--accent));
+  --deco-blob-1: rgba(180, 100, 140, 0.25);
+  --deco-blob-2: rgba(160, 80, 120, 0.3);
+  --deco-blob-3: rgba(140, 60, 100, 0.25);
+  --chip-rose: rgba(244, 63, 94, 0.12);
+  --chip-rose-text: #fda4af;
+  --chip-sky: rgba(14, 165, 233, 0.12);
+  --chip-sky-text: #7dd3fc;
+  --chip-amber: rgba(245, 158, 11, 0.12);
+  --chip-amber-text: #fcd34d;
+  --emotion-happy-bg: rgba(245, 158, 11, 0.2);
+  --emotion-sad-bg: rgba(59, 130, 246, 0.2);
+  --emotion-angry-bg: rgba(239, 68, 68, 0.2);
+  --emotion-fear-bg: rgba(139, 92, 246, 0.2);
+  --emotion-disgust-bg: rgba(132, 204, 22, 0.2);
+  --emotion-surprise-bg: rgba(6, 182, 212, 0.2);
+  --emotion-loving-bg: rgba(236, 72, 153, 0.2);
+  --presence-online-bg: rgba(16, 185, 129, 0.2);
+  --presence-busy-bg: rgba(245, 158, 11, 0.2);
+  --presence-sleeping-bg: rgba(99, 102, 241, 0.2);
+  --presence-low-bg: rgba(100, 116, 139, 0.15);
+  --presence-away-bg: rgba(148, 163, 184, 0.15);
+  --presence-offline-bg: rgba(156, 163, 175, 0.15);
+  --cat-profile: rgba(59, 130, 246, 0.15);
+  --cat-profile-text: #93c5fd;
+  --cat-preference: rgba(245, 158, 11, 0.15);
+  --cat-preference-text: #fcd34d;
+  --cat-habit: rgba(16, 185, 129, 0.15);
+  --cat-habit-text: #6ee7b7;
+  --cat-conflict: rgba(239, 68, 68, 0.15);
+  --cat-conflict-text: #fca5a5;
+  --cat-special: rgba(236, 72, 153, 0.15);
+  --cat-special-text: #fda4af;
+  --cat-relationship: rgba(168, 85, 247, 0.15);
+  --cat-relationship-text: #c4b5fd;
+  --cat-shared: rgba(14, 165, 233, 0.15);
+  --cat-shared-text: #7dd3fc;
+  --cat-emotion: rgba(139, 92, 246, 0.15);
+  --cat-emotion-text: #a78bfa;
+  --cat-default: rgba(100, 116, 139, 0.12);
+  --cat-default-text: #94a3b8;
+  --emotion-happy-bg: rgba(245, 158, 11, 0.15);
+  --emotion-sad-bg: rgba(59, 130, 246, 0.15);
+  --emotion-angry-bg: rgba(239, 68, 68, 0.15);
+  --emotion-fear-bg: rgba(139, 92, 246, 0.15);
+  --emotion-disgust-bg: rgba(132, 204, 22, 0.15);
+  --emotion-surprise-bg: rgba(6, 182, 212, 0.15);
+  --emotion-loving-bg: rgba(236, 72, 153, 0.15);
+  --presence-online-bg: rgba(16, 185, 129, 0.15);
+  --presence-busy-bg: rgba(245, 158, 11, 0.15);
+  --presence-sleeping-bg: rgba(99, 102, 241, 0.15);
+  --presence-low-bg: rgba(100, 116, 139, 0.12);
+  --presence-away-bg: rgba(148, 163, 184, 0.12);
+  --presence-offline-bg: rgba(156, 163, 175, 0.12);
+  /* legacy concrete chip colors for memory categories (not dark-mode adaptable easily) */
+  --cat-profile: #dbeafe;
+  --cat-profile-text: #2563eb;
+  --cat-preference: #fef3c7;
+  --cat-preference-text: #d97706;
+  --cat-habit: #dcfce7;
+  --cat-habit-text: #16a34a;
+  --cat-conflict: #fee2e2;
+  --cat-conflict-text: #ef4444;
+  --cat-special: #fce7f3;
+  --cat-special-text: #ec4899;
+  --cat-relationship: #f3e8ff;
+  --cat-relationship-text: #a855f7;
+  --cat-shared: #e0f2fe;
+  --cat-shared-text: #0ea5e9;
+  --cat-emotion: #ede9fe;
+  --cat-emotion-text: #8b5cf6;
+  --cat-default: #f9fafb;
+  --cat-default-text: #6b7280;
 }
 
 * {
@@ -28,9 +171,9 @@ body {
   margin: 0;
   min-height: 100%;
   background:
-    radial-gradient(circle at top left, rgba(255, 210, 228, 0.9), transparent 28%),
-    radial-gradient(circle at top right, rgba(255, 241, 246, 0.95), transparent 32%),
-    linear-gradient(135deg, var(--bg-1), var(--bg-2) 56%, var(--bg-3));
+    radial-gradient(circle at top left, var(--deco-blob-1), transparent 28%),
+    radial-gradient(circle at top right, var(--deco-blob-2), transparent 32%),
+    var(--gradient-main);
   color: var(--text);
   font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
 }
@@ -75,7 +218,7 @@ select {
 }
 
 .soft-chip {
-  background: rgba(255, 255, 255, 0.8);
+  background: var(--surface);
   border: 1px solid rgba(255, 143, 177, 0.18);
 }
 
@@ -103,7 +246,7 @@ select {
   overflow: auto;
   border-radius: 16px;
   border: 1px solid rgba(255, 143, 177, 0.18);
-  background: rgba(117, 50, 77, 0.92);
+  background: var(--bg-shell);
   color: #fff8fb;
   padding: 1rem;
 }

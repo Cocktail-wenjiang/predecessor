@@ -115,7 +115,7 @@ export function MemoryUploadModal() {
 
       setProgressLabel(`正在上传 ${folderFiles.length} 个文件...`);
 
-      const data = await xhrUpload(`${API_URL}/api/import/memory`, formData, (pct) => {
+      const data = await xhrUpload(`/api/import/memory`, formData, (pct) => {
         setProgress(Math.max(pct - 1, 1));
         setProgressLabel(`正在上传 ${folderFiles.length} 个文件... (${pct}%)`);
       });
@@ -163,7 +163,7 @@ export function MemoryUploadModal() {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm">
-      <div className="w-[520px] max-h-[85vh] overflow-auto rounded-[28px] bg-white p-6 shadow-xl">
+      <div className="w-[520px] max-h-[85vh] overflow-auto rounded-[28px] bg-[var(--card)] p-6 shadow-xl">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-semibold text-[var(--text)]">导入记忆</h3>
           <button
@@ -176,7 +176,7 @@ export function MemoryUploadModal() {
               setProgress(0);
               setProgressLabel("");
             }}
-            className="rounded-full p-1 hover:bg-gray-50 disabled:opacity-30"
+            className="rounded-full p-1 hover:bg-[var(--surface-hover)] disabled:opacity-30"
           >
             <X className="h-5 w-5" />
           </button>
@@ -189,7 +189,7 @@ export function MemoryUploadModal() {
               onClick={() => { setMode("folder"); setFolderFiles([]); setFolderName(""); setResult(null); setProgress(0); }}
               disabled={uploading}
               className={`flex-1 rounded-xl px-3 py-2 text-xs transition ${
-                mode === "folder" ? "bg-pink-100 text-pink-700 font-medium" : "bg-gray-50 text-[var(--text-faint)]"
+                mode === "folder" ? "bg-[var(--accent-pale)] text-[var(--accent-strong)] font-medium" : "bg-[var(--surface-faint)] text-[var(--text-faint)]"
               } disabled:opacity-50`}
             >
               上传整个文件夹
@@ -198,7 +198,7 @@ export function MemoryUploadModal() {
               onClick={() => { setMode("files"); setFolderFiles([]); setFolderName(""); setResult(null); setProgress(0); }}
               disabled={uploading}
               className={`flex-1 rounded-xl px-3 py-2 text-xs transition ${
-                mode === "files" ? "bg-pink-100 text-pink-700 font-medium" : "bg-gray-50 text-[var(--text-faint)]"
+                mode === "files" ? "bg-[var(--accent-pale)] text-[var(--accent-strong)] font-medium" : "bg-[var(--surface-faint)] text-[var(--text-faint)]"
               } disabled:opacity-50`}
             >
               选择多个文件
@@ -212,7 +212,7 @@ export function MemoryUploadModal() {
                 if (mode === "folder") folderInputRef.current?.click();
                 else fileInputRef.current?.click();
               }}
-              className="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-pink-200 px-4 py-8 text-[var(--text-faint)] hover:border-pink-300 hover:text-[var(--text-soft)] cursor-pointer transition-colors"
+              className="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[var(--border-subtle)] px-4 py-8 text-[var(--text-faint)] hover:border-[var(--line)] hover:text-[var(--text-soft)] cursor-pointer transition-colors"
             >
               {mode === "folder" ? (
                 <>
@@ -255,9 +255,9 @@ export function MemoryUploadModal() {
                 <span className="text-[var(--text-soft)]">{progressLabel}</span>
                 <span className="font-mono font-medium text-[var(--accent)]">{progress}%</span>
               </div>
-              <div className="h-2.5 w-full overflow-hidden rounded-full bg-pink-100">
+              <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--border-subtle)]">
                 <div
-                  className="h-full rounded-full bg-[linear-gradient(90deg,#ff91b3,#ff5d95,var(--accent))] transition-all duration-300 ease-out"
+                  className="h-full rounded-full bg-[var(--gradient-progress)] transition-all duration-300 ease-out"
                   style={{ width: `${Math.max(progress, 2)}%` }}
                 />
               </div>
@@ -269,7 +269,7 @@ export function MemoryUploadModal() {
                       className={`h-1 w-1.5 rounded-full transition-colors duration-300 ${
                         i < importedCount
                           ? "bg-[var(--accent)]"
-                          : "bg-pink-100"
+                          : "bg-[var(--border-subtle)]"
                       }`}
                     />
                   ))}
@@ -291,11 +291,11 @@ export function MemoryUploadModal() {
                 </span>
                 <span>{folderFiles.length} 项</span>
               </div>
-              <div className="max-h-40 space-y-0.5 overflow-auto rounded-xl bg-pink-50/50 p-2">
+              <div className="max-h-40 space-y-0.5 overflow-auto rounded-xl bg-[var(--surface-faint)] p-2">
                 {displayFiles.map(({ relativePath, file }, i) => {
                   const Icon = getFileIcon(file.name);
                   return (
-                    <div key={i} className="flex items-center gap-2 rounded-lg bg-white/60 px-2 py-1 text-xs text-[var(--text-soft)]">
+                    <div key={i} className="flex items-center gap-2 rounded-lg bg-[var(--surface)] px-2 py-1 text-xs text-[var(--text-soft)]">
                       <Icon className="h-3 w-3 shrink-0" />
                       <span className="truncate">{relativePath}</span>
                       <span className="ml-auto shrink-0 text-[10px] text-[var(--text-faint)]">
@@ -321,7 +321,7 @@ export function MemoryUploadModal() {
                 <select
                   value={importance}
                   onChange={(e) => setImportance(Number(e.target.value))}
-                  className="mt-1 w-full rounded-xl border border-gray-100 px-3 py-1.5 text-xs outline-none"
+                  className="mt-1 w-full rounded-xl border border-[var(--border-subtle)] px-3 py-1.5 text-xs outline-none"
                 >
                   {[1, 2, 3, 4, 5].map((n) => (
                     <option key={n} value={n}>
@@ -335,7 +335,7 @@ export function MemoryUploadModal() {
                 <select
                   value={emotionalTag}
                   onChange={(e) => setEmotionalTag(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-gray-100 px-3 py-1.5 text-xs outline-none"
+                  className="mt-1 w-full rounded-xl border border-[var(--border-subtle)] px-3 py-1.5 text-xs outline-none"
                 >
                   <option value="">无</option>
                   <option value="happy">开心</option>
@@ -356,7 +356,7 @@ export function MemoryUploadModal() {
             <button
               onClick={handleUpload}
               disabled={folderFiles.length === 0}
-              className="w-full rounded-2xl bg-[linear-gradient(180deg,#ff91b3,#ff5d95)] py-2.5 text-sm text-white disabled:opacity-50 hover:shadow-lg transition-shadow"
+              className="w-full rounded-2xl bg-[var(--gradient-btn)] py-2.5 text-sm text-white disabled:opacity-50 hover:shadow-lg transition-shadow"
             >
               导入 {folderName || folderFiles.length + " 个文件"}
             </button>
@@ -365,7 +365,7 @@ export function MemoryUploadModal() {
           {/* 完成提示 */}
           {result ? (
             <div className={`rounded-xl px-3 py-2 text-xs flex items-start gap-2 ${
-              result.includes("失败") ? "bg-red-50 text-red-600" : "bg-emerald-50 text-emerald-700"
+              result.includes("失败") ? "bg-[var(--error-bg)] text-[var(--error-text)]" : "bg-[var(--success-bg)] text-[var(--success-text)]"
             }`}>
               {!result.includes("失败") ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0 mt-0.5" /> : null}
               <span>{result}</span>

@@ -32,7 +32,7 @@ export function WorkspacePanel() {
                 value={tab.id}
                 className={`flex items-center gap-1 rounded-full px-3 py-1.5 text-xs transition ${
                   isActive
-                    ? "bg-white shadow-sm text-[var(--text)]"
+                    ? "bg-[var(--card-strong)] shadow-sm text-[var(--text)]"
                     : "text-[var(--text-faint)] hover:text-[var(--text-soft)]"
                 }`}
               >

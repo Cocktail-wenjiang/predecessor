@@ -20,7 +20,7 @@ export function ModelSelector() {
     <select
       value={selectedModel}
       onChange={(e) => setSelectedModel(e.target.value)}
-      className="rounded-full bg-white/70 px-3 py-1.5 text-xs outline-none focus:ring-2 focus:ring-pink-300"
+      className="rounded-full bg-[var(--card)] px-3 py-1.5 text-xs outline-none focus:ring-2 focus:ring-pink-300"
     >
       {availableModels.map((m) => (
         <option key={m} value={m}>{m}</option>

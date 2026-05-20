@@ -29,11 +29,11 @@ export function FileEditor() {
 
   return (
     <div className="flex flex-col h-full">
-      <div className="flex items-center justify-between px-3 py-1.5 border-b border-gray-200">
+      <div className="flex items-center justify-between px-3 py-1.5 border-b border-[var(--border-subtle)]">
         <span className="text-[11px] text-[var(--text-faint)] truncate">{activeFilePath}</span>
         <button
           onClick={handleSave}
-          className="rounded-full bg-pink-100 px-3 py-0.5 text-[11px] text-pink-600 hover:bg-pink-200"
+          className="rounded-full bg-[var(--accent-pale)] px-3 py-0.5 text-[11px] text-[var(--accent-strong)] hover:bg-[var(--accent-pale)]"
         >
           保存
         </button>
