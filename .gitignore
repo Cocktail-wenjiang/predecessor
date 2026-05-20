@@ -39,3 +39,8 @@ yarn-error.log*
 
 # TypeScript build info
 *.tsbuildinfo
+
+# Debug scripts
+debug-*.cjs
+debug-*.mjs
+backend/test_*.mjs
