@@ -22,6 +22,7 @@ import { exSkillRouter } from "./routes/ex-skill";
 import { weflowRouter } from "./routes/weflow";
 import { memoryRecallRouter } from "./routes/memory-recall";
 import { presenceRouter } from "./routes/presence";
+import { personaFileRouter } from "./routes/persona-file";
 
 const app = express();
 const server = createServer(app);
@@ -40,10 +41,14 @@ const bridgeClient = new BridgeClient(process.env.BRIDGE_URL || "http://127.0.0.
 app.use(
   helmet({
     contentSecurityPolicy: false,
-    crossOriginEmbedderPolicy: false
+    crossOriginEmbedderPolicy: false,
+    crossOriginResourcePolicy: false
   })
 );
-app.use(cors());
+app.use(cors({
+  origin: true,
+  credentials: true
+}));
 app.use(express.json({ limit: "2gb" }));
 app.use(express.urlencoded({ extended: true, limit: "2gb" }));
 app.use(
@@ -68,6 +73,7 @@ app.use("/api/workspace", workspaceRouter);
 app.use("/api/tools", toolsRouter);
 app.use("/api/ex-skill", exSkillRouter);
 app.use("/api/weflow", weflowRouter);
+app.use("/api/persona-file", personaFileRouter);
 app.use("/api", createBridgeRouter(bridgeClient));
 
 // 全局错误处理 —— 所有错误统一返回 JSON，避免 HTML 错误页

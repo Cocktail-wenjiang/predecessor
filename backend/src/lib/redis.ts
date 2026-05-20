@@ -1,15 +1,14 @@
-import { createClient, type RedisClientType } from "redis";
+import { createClient } from "redis";
 
-let _client: RedisClientType | null = null;
+let _client: ReturnType<typeof createClient> | null = null;
 
-export function createRedisClient(): RedisClientType {
+export function createRedisClient(): ReturnType<typeof createClient> {
   if (_client) return _client;
 
   const client = createClient({
     url: process.env.REDIS_URL || "redis://127.0.0.1:6381",
     socket: {
       connectTimeout: 3000,
-      lazyConnect: true,
       keepAlive: 30000,
       noDelay: true,
     },

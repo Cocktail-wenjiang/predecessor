@@ -207,6 +207,24 @@ model Workspace {
   @@map("workspace")
 }
 
+model PersonaFile {
+  id           String    @id @default(cuid())
+  userId       String
+  personaId    String?
+  sourceType   String    // "import" | "ex-skill" | "manual"
+  sourceId     String    // ID of the source record
+  filePath     String    // Absolute path to persona.md
+  memoriesPath String?   // Absolute path to memories.md
+  contentHash  String    // SHA256 of persona.md content
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([userId, sourceType, sourceId])
+  @@unique([userId, sourceType, sourceId])
+  @@index([personaId])
+  @@map("personafile")
+}
+
 model ProviderSnapshot {
   id                String    @id @default(cuid())
   providerName      String

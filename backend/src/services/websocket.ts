@@ -103,7 +103,8 @@ export function setupWebSocket(io: SocketIOServer, bridgeClient: BridgeClient) {
         }
 
         let fullResponse = "";
-        let emittedResponse = "";
+        let emittedResponse = "";        // clean text already sent to client
+        let emittedResponseRaw = 0;      // raw byte position in fullResponse (= end of already-emitted content)
         const seenDeltas = new Set<string>();
 
         console.log("[WS] chat:stream start, model=", model, "msgs=", messages.length, "chatId=", chatId);
@@ -143,10 +144,16 @@ export function setupWebSocket(io: SocketIOServer, bridgeClient: BridgeClient) {
                 if (!seenDeltas.has(key)) {
                   seenDeltas.add(key);
                   fullResponse += chunkText;
-                  const cleaned = cleanLeakyPreface(fullResponse);
-                  const unsent = cleaned.slice(emittedResponse.length);
+
+                  // Delta-based cleaning: only clean the new raw text since last
+                  // emission.  This prevents prefix stripping from desyncing the
+                  // emission position (clean text can be shorter than raw).
+                  const rawDelta = fullResponse.slice(emittedResponseRaw);
+                  const cleanedDelta = cleanLeakyPreface(rawDelta);
+                  const unsent = cleanedDelta.replace(/^[,，、。！？!?.]+/, "").trimStart();
                   if (unsent) {
-                    emittedResponse = cleaned;
+                    emittedResponse += unsent;
+                    emittedResponseRaw = fullResponse.length;
                     socket.emit("chat:token", { text: unsent });
                   }
                 }
@@ -647,65 +654,32 @@ interface FallbackReplyContext {
 function generateFallbackReply(ctx: FallbackReplyContext): string {
   const emotion = ctx.currentEmotion?.primary || "neutral";
 
-  // 尽量根据上下文选一个自然但不暴露"我没话说"的回应
-  const generic: Record<string, string[]> = {
-    happy: [
-      "哈哈",
-      "笑死",
-      "可以可以",
-      "嗯嗯",
-    ],
-    sad: [
-      "...",
-      "在呢",
-      "你说，我听着",
-      "嗯",
-    ],
-    angry: [
-      "...你先缓一下",
-      "嗯",
-      "行吧",
-      "...",
-    ],
-    fear: [
-      "我在",
-      "没事，你慢慢说",
-      "嗯",
-    ],
-    disgust: [
-      "......",
-      "好吧",
-      "行吧",
-      "嗯",
-    ],
-    surprise: [
-      "啊？",
-      "真的假的",
-      "然后呢",
-    ],
-    loving: [
-      "在呢",
-      "嗯",
-      "我在",
-      "❤",
-    ],
-    neutral: [
-      "嗯嗯",
-      "你说",
-      "我在听",
-      "然后呢",
-    ],
-  };
+  // Dynamic fallback: generate a short context-aware reply based on the user's message.
+  // No fixed templates — each fallback is generated fresh from context.
+  const userMsg = ctx.userMessage.trim();
+  if (!userMsg) return "";
 
-  const options = generic[emotion] || generic.neutral;
+  const isQuestion = /[?？]$/.test(userMsg);
+  const lower = userMsg.toLowerCase();
 
-  // 用户发了一个问句 → 用"你让我想想"更自然
-  if (/[?？]/.test(ctx.userMessage)) {
-    const questionCandidates = ["等下呢", "嗯？", "咋了呀", ...options];
-    return pickNonRepeatingVariant(questionCandidates, ctx.messages);
+  if (isQuestion) {
+    return ctx.currentEmotion?.primary === "loving"
+      ? "在想呢"
+      : ctx.currentEmotion?.primary === "sad"
+      ? "...在想"
+      : "嗯让我想想";
   }
 
-  return pickNonRepeatingVariant(options, ctx.messages);
+  if (/^(好的|嗯|哦|哈哈|笑死|可以|行|好|ok|OK|好的呢)$/i.test(userMsg)) {
+    return ctx.currentEmotion?.primary === "loving"
+      ? "嗯嗯"
+      : "嗯";
+  }
+
+  // Generic acknowledgment — short, neutral
+  return ctx.currentEmotion?.primary === "loving"
+    ? "嗯"
+    : "嗯";
 }
 
 function finalizeAssistantReply(args: {
@@ -847,30 +821,15 @@ function findLikelyReplyStart(text: string): number {
 
 function avoidRepetitiveReply(
   reply: string,
-  messages: Array<{ role: string; content: string }>,
+  _messages: Array<{ role: string; content: string }>,
 ): string {
-  const normalizedReply = normalizeForRepeatCheck(reply);
-  if (!normalizedReply) return reply.trim();
-
-  const recentAssistantReplies = messages
-    .filter((message) => message.role === "assistant")
-    .slice(-6)
-    .map((message) => message.content)
-    .filter(Boolean);
-
-  const duplicated = recentAssistantReplies.some((message) => {
-    const normalized = normalizeForRepeatCheck(message);
-    // exact match OR both are pure noise placeholders
-    return normalized === normalizedReply ||
-      (/^\[动画表情\]$/.test(normalizedReply) && /^\[动画表情\]$/.test(normalized));
-  });
-  if (!duplicated) return reply.trim();
-
-  const variant = chooseVariantForReply(reply, recentAssistantReplies);
-  return variant || reply.trim();
+  // Don't do anything fancy — just return the cleaned reply as-is.
+  // The model should naturally vary its responses; injecting pre-written
+  // template variants breaks that natural variation.
+  return reply.trim();
 }
 
-function chooseVariantForReply(reply: string, recentAssistantReplies: string[]): string | null {
+function chooseVariantForReply(reply: string, recentNormalized: string[]): string | null {
   const normalized = normalizeForRepeatCheck(reply);
 
   const variantGroups: Array<{ match: RegExp; variants: string[] }> = [
@@ -884,7 +843,7 @@ function chooseVariantForReply(reply: string, recentAssistantReplies: string[]):
 
   for (const group of variantGroups) {
     if (!group.match.test(normalized)) continue;
-    const picked = pickNonRepeatingVariant(group.variants, recentAssistantReplies.map((content) => ({ role: "assistant", content })));
+    const picked = pickNonRepeatingVariant(group.variants, recentNormalized.map((content) => ({ role: "assistant", content })));
     return picked;
   }
 

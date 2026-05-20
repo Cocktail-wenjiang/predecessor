@@ -1,182 +1,99 @@
-# Predecessor
+# Predecessor — 你记忆深处的 ta
 
-基于 `CC Switch` 的 Claude Code Web UI 聊天网站。
+一个基于 AI 的对话式记忆伴侣，能够从微信/iMessage/短信聊天记录中蒸馏出专属人格，陪你重温过去的对话与回忆。
 
-它不是直连 Anthropic 官方 API，也不会要求用户手动输入 API Key。`bridge` 会自动读取本机 `CC Switch` 当前激活配置，检测可用端口，把前端和后端请求统一转发到 CC Switch 当前 provider。
+## ✨ 核心特性
 
-## 目录树
+- **聊天记录导入** — 支持 WeChat、iMessage、SMS 的 .txt/.json/.html 格式，自动解析对话、情感、习惯
+- **人格蒸馏** — 从聊天记录中自动提取人格画像、共同记忆、情感模式，生成专属 AI 角色
+- **情感联动** — 实时检测对话情感状态，AI 会根据你们的关系阶段和情绪氛围调整回应方式
+- **记忆管理** — 分类浏览、搜索、删除记忆条目，支持批量导入文件夹
+- **工作区工具** — 内置文件浏览器、代码编辑器、终端，支持 Claude 工具调用
+- **亮暗色主题** — 支持亮色/暗色主题切换，自动持久化偏好
 
-```text
-predecessor/
-├─ backend/
-│  ├─ package.json
-│  ├─ tsconfig.json
-│  └─ src/
-│     ├─ index.ts
-│     ├─ seed.ts
-│     ├─ lib/
-│     │  ├─ defaults.ts
-│     │  ├─ github-skill.ts
-│     │  ├─ prisma.ts
-│     │  ├─ redis.ts
-│     │  ├─ wechat.ts
-│     │  └─ workspace.ts
-│     ├─ routes/
-│     │  ├─ bridge.ts
-│     │  ├─ chat.ts
-│     │  ├─ import.ts
-│     │  ├─ memory.ts
-│     │  ├─ persona.ts
-│     │  ├─ tools.ts
-│     │  └─ workspace.ts
-│     └─ services/
-│        ├─ bridge-client.ts
-│        └─ websocket.ts
-├─ bridge/
-│  ├─ package.json
-│  ├─ tsconfig.json
-│  └─ src/
-│     ├─ bridge.ts
-│     ├─ connection.ts
-│     ├─ index.ts
-│     └─ scanner.ts
-├─ docker/
-│  ├─ backend.Dockerfile
-│  ├─ bridge.Dockerfile
-│  ├─ frontend.Dockerfile
-│  └─ init.sql
-├─ docs/
-│  └─ architecture.md
-├─ frontend/
-│  ├─ package.json
-│  ├─ next.config.js
-│  ├─ postcss.config.js
-│  ├─ tailwind.config.ts
-│  ├─ tsconfig.json
-│  └─ src/
-│     ├─ app/
-│     │  ├─ globals.css
-│     │  ├─ layout.tsx
-│     │  └─ page.tsx
-│     └─ store/
-│        └─ index.ts
-├─ prisma/
-│  └─ schema.prisma
-├─ .env
-├─ .env.example
-├─ docker-compose.yml
-├─ package.json
-└─ README.md
+## 🏗️ 技术架构
+
+```
+Frontend (:1314) → Backend (:3001) → Bridge (:1315) → Claude-compatible upstream
+                               ↕ MySQL (:3307), Redis (:6381)
 ```
 
-## 技术栈
+| 服务 | 技术栈 | 说明 |
+|------|--------|------|
+| **Frontend** | Next.js 15, React 19, TailwindCSS, Zustand, Socket.IO | 三栏布局：左侧记忆面板、中间聊天、右侧情感/工作区 |
+| **Backend** | Express, Socket.IO, Prisma, MySQL, Redis | 聊天、记忆、人格、工作区 API，情感检测与关系状态推导 |
+| **Bridge** | Node.js, CC Switch 自动发现 | 读取本地 CC Switch 配置，转发请求到 Claude 兼容接口 |
 
-- 前端: Next.js 15, React 19, TypeScript, TailwindCSS, Framer Motion, Zustand, Socket.IO, React Markdown
-- 后端: Express, Socket.IO, Prisma, MySQL, Redis
-- 桥接: 本地 CC Switch 自动发现 + Claude Compatible API 转发
-- 运行时: SSE Streaming, WebSocket Streaming, Workspace Agent, Tool Calling
+## 🚀 快速启动
 
-## CC Switch 集成
+### 前置要求
 
-Bridge 启动时会自动检测这些目录：
+- Node.js 20+
+- Docker & Docker Compose
+- CC Switch 正在运行（提供 Claude API 访问）
 
-- Windows: `%APPDATA%/cc-switch`, `%USERPROFILE%/.cc-switch`
-- macOS / Linux: `~/.config/cc-switch`, `~/.cc-switch`
-
-自动读取：
-
-- active provider
-- provider id
-- endpoint
-- model
-- api key
-- proxy / websocket / mcp port
-
-前端只会收到脱敏后的 key，真实 key 只保留在本地 bridge 内存中。
-
-## 本地启动
+### 一键启动
 
 ```bash
+git clone https://github.com/你的用户名/predecessor.git
+cd predecessor
 npm install
-npm run docker:up
-npm run db:generate
-npm run db:push
-npm run db:seed
-npm run dev
+npm run docker:up      # 启动 MySQL + Redis
+npm run db:generate    # Prisma 生成
+npm run db:push        # 推送 schema
+npm run db:seed        # 初始化默认用户
+npm run dev            # 启动所有开发服务
 ```
 
-启动后默认地址：
+启动后访问：
+- **前端**: http://127.0.0.1:1314
+- **后端**: http://127.0.0.1:3001
+- **Bridge**: http://127.0.0.1:1315
 
-- Frontend: `http://127.0.0.1:1314`
-- Backend: `http://127.0.0.1:3001`
-- Bridge: `http://127.0.0.1:1315`
-- MySQL: `127.0.0.1:3307`
-- Redis: `127.0.0.1:6381`
+### 使用 JetBrains IDE
 
-## IDEA 直接运行
+项目自带运行配置，打开项目后可在 Run 菜单中看到：
+- `Predecessor Dev` — 完整启动流程
+- `Predecessor Quick` — 快速重启（跳过初始化）
+- `Frontend Only` / `Backend Only` / `Bridge Only`
 
-项目已自带 JetBrains 运行配置，打开项目后可直接在 IDEA / WebStorm / IntelliJ IDEA 的运行菜单中看到：
+## 📁 项目结构
 
-- `Predecessor Dev`
-- `Predecessor Quick`
-- `Predecessor Check`
-- `Frontend Only`
-- `Backend Only`
-- `Bridge Only`
-- `Docker Infra`
-- `DB Init`
-- `DB Update`
-
-区别：
-
-- `Predecessor Dev`
-  - 会执行完整启动流程
-  - 包含依赖检查、Docker MySQL/Redis、Prisma generate、db push、seed、dev
-- `Predecessor Quick`
-  - 适合你已经完成初始化后的快速重启
-  - 会跳过 install / docker / db / seed，直接进入开发服务
-- `Predecessor Check`
-  - 只检查 Node / npm / 项目脚本是否可用
-- `Frontend Only`
-  - 只启动 Next.js 前端
-- `Backend Only`
-  - 只启动 Express 后端
-- `Bridge Only`
-  - 只启动 CC Switch Bridge
-- `Docker Infra`
-  - 只启动 MySQL 和 Redis
-- `DB Init`
-  - 执行 Prisma generate + db push + seed
-- `DB Update`
-  - 执行 Prisma generate + db push
-
-也可以在 IDEA Terminal 或 Windows 资源管理器中直接运行：
-
-```powershell
-.\start-predecessor.ps1
+```
+predecessor/
+├─ backend/           # Express 后端 + Prisma
+├─ bridge/            # CC Switch 桥接服务
+├─ frontend/          # Next.js 前端
+├─ prisma/            # 数据库 schema
+├─ docker/            # Docker 配置
+├─ docs/              # 架构文档
+├─ .claude/           # Claude Code 配置
+└─ CLAUDE.md          # 项目详细开发文档
 ```
 
-或：
+## 🔧 主要 API
 
-```cmd
-start-predecessor.cmd
-```
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/api/provider` | 获取当前 bridge 连接状态 |
+| GET | `/api/models` | 获取可用模型列表 |
+| POST | `/api/chat/:id/complete` | 完整回复 |
+| POST | `/api/stream` | SSE 流式回复 |
+| POST | `/api/import/wechat` | 导入微信聊天记录 |
+| GET | `/api/tools` | 获取可用工具列表 |
+| GET | `/api/workspace/:id/tree` | 文件树浏览 |
+| POST | `/api/workspace/:id/shell` | 执行 shell 命令 |
 
-## 主要接口
+## 🌙 亮暗色主题
 
-- `GET /api/provider`
-- `GET /api/models`
-- `POST /api/chat/:id/complete`
-- `POST /api/stream`
-- `POST /api/import/wechat`
-- `GET /api/tools`
-- `POST /api/tools/skills/perkfly/install`
-- `GET /api/workspace/:id/tree`
-- `POST /api/workspace/:id/shell`
-- `POST /api/workspace/:id/git`
+项目使用 CSS 变量驱动主题系统，所有颜色通过 `var(--xxx)` 引用。切换主题时只需在 `<html>` 上添加/移除 `dark` class。
 
-## 当前说明
+主题偏好存储在 `localStorage` 中，页面刷新后自动恢复。
 
-- 数据库按你的要求使用 `MySQL`
-- `perkfly` skill 安装采用真实 GitHub 仓库搜索策略，不会伪造一个不存在的仓库名
-- 如果本机没有正在运行的 CC Switch 端口，Bridge 会保留已解析配置并提示未连接
+## 📄 许可证
+
+MIT
+
+---
+
+> "你记忆深处的 ta，从未离开。"

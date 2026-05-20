@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { prisma } from "./prisma";
 import { getRecentMemories } from "../services/memory-service";
 import type { RelationshipState } from "./relationship-state";
 
@@ -36,6 +37,19 @@ const BLOCK_DROP_ORDER = ["extra", "recall", "memory", "style", "emotion", "rela
 const MAX_EXAMPLES = 2;
 const MIN_EXAMPLE_LEN = 15; // 过滤过短/无实质内容的回复
 
+// Import persona-file functions lazily to avoid circular deps
+let _getPersonaFileContentFn: ((personaFilePath: string, memoriesFilePath?: string) => Promise<{ persona?: string; memories?: string }>) | null = null;
+async function getPersonaFileContentLazy(
+  personaFilePath: string,
+  memoriesFilePath?: string,
+): Promise<{ persona?: string; memories?: string }> {
+  if (!_getPersonaFileContentFn) {
+    const mod = await import("./persona-file");
+    _getPersonaFileContentFn = mod.getPersonaFileContent;
+  }
+  return _getPersonaFileContentFn(personaFilePath, memoriesFilePath);
+}
+
 let personaOverrideCache: string | null | undefined;
 
 export async function buildSystemPrompt(ctx: SystemPromptContext): Promise<string> {
@@ -46,6 +60,31 @@ export async function buildSystemPrompt(ctx: SystemPromptContext): Promise<strin
   const override = loadPersonaOverride(name);
   if (override) {
     blocks.push({ id: "override", content: override, required: true });
+  }
+
+  // Load persona.md file if available — this is the PRIMARY guidance the AI follows
+  try {
+    const personaFiles = await prisma.personaFile.findMany({
+      where: {
+        userId: ctx.userId,
+        ...(ctx.personaId ? { personaId: ctx.personaId } : {}),
+      },
+      orderBy: { updatedAt: "desc" },
+      take: 1,
+    });
+    if (personaFiles.length > 0) {
+      const pf = personaFiles[0];
+      const fileContent = await getPersonaFileContentLazy(pf.filePath, pf.memoriesPath || undefined);
+      if (fileContent.persona) {
+        blocks.push({
+          id: "persona_file",
+          content: `STRICT PERSONA GUIDANCE (follow this exactly):\n\n${fileContent.persona}`,
+          required: true,
+        });
+      }
+    }
+  } catch {
+    // Silently skip if persona file loading fails
   }
 
   blocks.push({

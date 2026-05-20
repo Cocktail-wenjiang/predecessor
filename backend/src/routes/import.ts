@@ -11,8 +11,15 @@ import {
   getClientPaths,
   previewWechatImport
 } from "../lib/ex-skill";
-import { parseFileForMemory } from "../lib/memory-import";
+import {
+  parseFileForMemory
+} from "../lib/memory-import";
 import { batchUpsertMemoriesByKey, clearImportedMemories } from "../lib/memory-store";
+import {
+  generatePersonaFiles,
+  trackPersonaFile,
+  writePersonaFiles,
+} from "../lib/persona-file";
 import type { BatchUpsertItem } from "../lib/memory-store";
 
 const uploadsDir = path.resolve(process.cwd(), "..", "workspace-data", "uploads");
@@ -250,6 +257,31 @@ importRouter.post("/memory", (req, res, next) => {
     }
 
     res.json({ imported: results });
+
+    // Phase 6: generate persona.md + memories.md from uploaded content
+    try {
+      const result = await generatePersonaFiles({
+        userId: user.id,
+        sourceType: "import",
+        sourceId: `memory-import-${Date.now()}`,
+        parsedResults: parsedResults.map((p) => ({
+          type: p.type,
+          source: p.source,
+          chunks: p.chunks.map((c) => ({ content: c.content, summary: c.summary, metadata: c.metadata })),
+        })),
+      });
+      await writePersonaFiles(result);
+      await trackPersonaFile(user.id, {
+        personaId: null,
+        sourceType: "import",
+        sourceId: result.analysis.contactName,
+        personaFilePath: result.personaFilePath,
+        memoriesFilePath: result.memoriesFilePath,
+        personaMd: result.personaMd,
+      });
+    } catch (e) {
+      console.warn("Persona file generation failed:", (e as Error).message);
+    }
 
     // 导入完成后清理临时副本 —— 内容已存入记忆区，不再需要持久副本
     for (const { filePath } of persistentPaths) {
